@@ -131,6 +131,8 @@ export type AreaRow = {
 };
 export interface AreasApi {
   list(user: StaffUser, model: "regular" | "instant"): Promise<AreaRow[]>;
+  /** List a new Visakhapatnam pincode. It starts not served; Pilot or Live is a separate two-person proposal. */
+  add(user: StaffUser, pincode: string, area: string, zone: string, reasonCode: string, note?: string): Promise<void>;
   proposeStatus(user: StaffUser, pincode: string, model: "regular" | "instant", toStatus: AreaStatusKind, reasonCode: string, note?: string, dailyCap?: number): Promise<ApprovalView>;
   /** r39: promote a whole Instant wave (a pincode status change, two-person). */
   /** CR-T1 (READY (local)): lift the Instant promotion block of a pincode the owner has confirmed. Owner confirmation reference required; a DIFFERENT person approves. */

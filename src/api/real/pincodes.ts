@@ -98,7 +98,7 @@ export function createPincodeApi(http: Http, identity: () => RealIdentity | null
     }
   }
 
-  const areas: Pick<AreasApi, "list" | "proposeStatus" | "proposeReactivation" | "suspend" | "proposeUnblock"> = {
+  const areas: Pick<AreasApi, "list" | "add" | "proposeStatus" | "proposeReactivation" | "suspend" | "proposeUnblock"> = {
     async list(user, model): Promise<AreaRow[]> {
       const [list, open] = await Promise.all([http.get("/operations/service-areas", { model }), openItems(user)]);
       return parse(PincodeList, list).items.map((p) => {
@@ -116,6 +116,9 @@ export function createPincodeApi(http: Http, identity: () => RealIdentity | null
           suspension, openProposalId: proposal?.id ?? null,
         };
       });
+    },
+    async add(_user, pincode, area, zone, reasonCode, note) {
+      await http.post("/operations/service-areas", { pincode, area_name: area, zone, reason_code: reasonCode, ...(note ? { note } : {}) });
     },
     async proposeUnblock(user, pincode, ownerConfirmationRef, reasonCode, note) {
       const body = { owner_confirmation_ref: ownerConfirmationRef, reason_code: reasonCode, ...(note ? { note } : {}) };

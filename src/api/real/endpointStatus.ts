@@ -58,6 +58,7 @@ export const ENDPOINT_STATUS: Record<string, EndpointState> = {
 /** Console method -> endpoint it is wired to in hybrid mode. Everything not listed stays on the mock. */
 export const WIRED: Record<string, string> = {
   "areas.list": "E-33",
+  "areas.add": "E-33",
   "areas.proposeStatus": "E-34",
   "areas.proposeReactivation": "E-34",
   "areas.suspend": "E-35",

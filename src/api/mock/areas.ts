@@ -111,6 +111,14 @@ export function createAreasMock(sh: Shared): AreasApi {
       if (!canView(u, "17")) throw new ForbiddenError("view pincode statuses (matrix row 17)");
       return sh.pincodes.map((p) => row(p, m));
     },
+    async add(u, code, area, zone, reason, note) {
+      if (!can(u, "18", "P", dept("instant"))) throw new ForbiddenError("add a pincode (matrix row 18)");
+      needReason("pincode", reason, note);
+      if (!/^53[01][0-9]{3}$/.test(code)) throw new ValidationError("Enter a Visakhapatnam pincode (530xxx or 531xxx).", "pincode_invalid");
+      if (sh.pincodes.some((p) => p.pincode === code)) throw new ConflictError("This pincode is already in the list.", "pincode_exists");
+      sh.pincodes.push({ pincode: code, area: area.trim(), zone: zone.trim(), wave: 1, regular: "not_served", instant: "not_served", capRegular: null, capInstant: null, blockedPendingOwner: false, suspension: {} });
+      sh.log(u, "pincode_added", code, reason);
+    },
     async proposeStatus(u, code, m, to, reason, note, cap) {
       if (!can(u, "18", "P", dept(m))) throw new ForbiddenError(`propose a ${m} pincode status change (matrix row 18)`);
       needReason("pincode", reason, note);

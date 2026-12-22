@@ -268,6 +268,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
     areas: {
       ...mock.areas,
       list: real.areas.list,
+      add: real.areas.add,
       proposeStatus: real.areas.proposeStatus,
       proposeUnblock: real.areas.proposeUnblock,
       proposeReactivation: real.areas.proposeReactivation,

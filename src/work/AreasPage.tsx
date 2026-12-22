@@ -37,6 +37,28 @@ function StatusForm({ label, confirmLabel, exclude, onSubmit, onCancel, busy }: 
   );
 }
 
+function AddPincodeForm({ busy, onSubmit, onCancel }: {
+  busy: boolean; onCancel: () => void; onSubmit: (pincode: string, area: string, zone: string, code: string, note: string) => void;
+}) {
+  const [pincode, setPincode] = useState("");
+  const [area, setArea] = useState("");
+  const [zone, setZone] = useState("");
+  const valid = /^53[01][0-9]{3}$/.test(pincode);
+  return (
+    <div role="group" aria-label="Add a PIN code" className="space-y-2 rounded-md border border-line bg-canvas p-3">
+      <h2 className="text-sm font-semibold">Add a PIN code</h2>
+      <p className="text-xs text-muted">Visakhapatnam only (530xxx or 531xxx). It is added as not served. Then use "Propose change" to set it to Live; a second person approves.</p>
+      <Field label="PIN code">{(id) => <Input id={id} inputMode="numeric" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} />}</Field>
+      <Field label="Area name">{(id) => <Input id={id} maxLength={120} value={area} onChange={(e) => setArea(e.target.value)} />}</Field>
+      <Field label="Zone">{(id) => <Input id={id} maxLength={64} value={zone} onChange={(e) => setZone(e.target.value)} />}</Field>
+      {valid && area.trim() && zone.trim() ? (
+        <ReasonForm kind="pincode" confirmLabel="Add PIN code" busy={busy} onCancel={onCancel}
+          onConfirm={(code, note) => onSubmit(pincode, area.trim(), zone.trim(), code, note)} />
+      ) : <Button variant="secondary" onClick={onCancel}>Cancel</Button>}
+    </div>
+  );
+}
+
 function Flags({ r }: { r: AreaRow }) {
   return (
     <span className="flex flex-wrap gap-1">
@@ -69,6 +91,7 @@ export function AreasPage() {
   const [ownerRef, setOwnerRef] = useState("");
   const [wave, setWave] = useState(false);
   const [waveNo, setWaveNo] = useState<1 | 2 | 3>(1);
+  const [adding, setAdding] = useState(false);
   if (!model) return <Navigate to="/not-found" replace />;
   const dept = { departmentId: model === "regular" ? 3 : 4 };
   const mayPropose = can(user, "18", "P", dept);
@@ -84,8 +107,13 @@ export function AreasPage() {
       <div className="flex gap-3 text-sm">
         <Link className={model === "regular" ? "font-semibold" : "text-primary underline"} to="/areas/regular">Regular</Link>
         <Link className={model === "instant" ? "font-semibold" : "text-primary underline"} to="/areas/instant">Instant</Link>
-        {mayWave ? <Button variant="secondary" className="ml-auto" onClick={() => setWave(!wave)}>Promote a wave</Button> : null}
+        {mayPropose && model === "instant" ? <Button className="ml-auto" onClick={() => setAdding(!adding)}>Add PIN code</Button> : null}
+        {mayWave ? <Button variant="secondary" className={mayPropose ? undefined : "ml-auto"} onClick={() => setWave(!wave)}>Promote a wave</Button> : null}
       </div>
+      {adding ? (
+        <AddPincodeForm busy={act.busy} onCancel={() => setAdding(false)}
+          onSubmit={(pincode, area, zone, code, note) => void act.run(async () => { await api.areas.add(user, pincode, area, zone, code, note); setAdding(false); }, `${pincode} added as not served. Propose a change to start serving it.`)} />
+      ) : null}
       {wave ? (
         <div className="space-y-2">
           <Field label="Wave">{(id) => (
