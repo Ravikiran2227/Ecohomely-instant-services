@@ -1,3 +1,4 @@
+import type { CouponsApi } from "./coupons";
 import type { InstantSettingsApi } from "./instantSettings";
 import type { SocialApi } from "./social";
 import type { CommunicationApi } from "./communication";
@@ -130,6 +131,7 @@ export interface ApiClient {
   regularBookings: RegularBookingsApi;
   catalogue: CatalogueApi;
   instantSettings: InstantSettingsApi;
+  coupons: CouponsApi;
   invoices: InvoicesApi;
   cashback: CashbackApi;
   reclean: RecleanApi;

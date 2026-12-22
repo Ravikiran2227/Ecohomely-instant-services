@@ -14,6 +14,7 @@ import { DepartmentPage } from "@/pages/DepartmentWorkspace";
 import { ApprovalsPage, AuditPage, CommandCenterPage, ExportsPage, StaffPage } from "@/work/AdminPages";
 import { PaymentsPage } from "@/work/FinancePages";
 import { AreasPage } from "@/work/AreasPage";
+import { CouponsPage } from "@/work/CouponsPage";
 import { InstantSettingsPage } from "@/work/InstantSettingsPage";
 
 import { SupportInboxPage } from "@/work/SupportPages";
@@ -85,6 +86,10 @@ export function AppRoutes() {
 
             <Route element={<RequireCan row="27" what="Instant prices, rules and offers (BO, IO, FO, FA, SA, AU, MK, heads of Booking Ops, Instant Ops or Finance)" allow={(u) => u.roles.some((r) => r === "BO" || r === "IO" || r === "FO" || r === "FA" || r === "SA" || r === "AU" || r === "MK") || (u.roles.includes("DH") && u.headOf.some((d) => d === 3 || d === 4 || d === 7))} />}>
               <Route path="/instant/pricing" element={<InstantSettingsPage />} />
+            </Route>
+
+            <Route element={<RequireCan row="27" what="coupons (Marketing, the head of Marketing, Finance, AU)" allow={(u) => u.roles.some((r) => r === "MK" || r === "FO" || r === "FA" || r === "AU") || (u.roles.includes("DH") && u.headOf.includes(8))} />}>
+              <Route path="/instant/coupons" element={<CouponsPage />} />
             </Route>
 
             {/* W2: approvals and the rest. */}

@@ -15,6 +15,7 @@ import { createRealAudit } from "./audit";
 import { createHttp, type HttpOptions } from "./http";
 import { REFUSED_IN_HYBRID } from "./endpointStatus";
 import { createRealGates } from "./gates";
+import { createRealCoupons } from "./coupons";
 import { createRealInstantSettings } from "./instantSettings";
 import { createRealJobs, isRealJobId } from "./jobs";
 import { createRealReports } from "./reportReads";
@@ -174,6 +175,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
     reconciliation: { ...mock.reconciliation, gaps: reads.reconciliation.gaps, startRun: reads.reconciliation.startRun, markExplained: reads.reconciliation.markExplained }, // E-157..E-159
     waitlist: reads.waitlist,                                                                          // CR-T20
     instantSettings: createRealInstantSettings(http),
+    coupons: createRealCoupons(http),
     catalogue: reads.catalogue,                                                                        // CR-T21
     invoices: reads.invoices,                                                                          // CR-T22 (receipts)
     kpis: wr.kpis,                                                                                       // E-160 / E-161

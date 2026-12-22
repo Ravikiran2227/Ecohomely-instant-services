@@ -13,6 +13,7 @@ import { createExportsMock } from "./exports";
 import { createFinanceMock } from "./finance";
 import { createGatesMock } from "./gates";
 import { createInstantMock } from "./instant";
+import { createCouponsMock } from "./coupons";
 import { createInstantSettingsMock } from "./instantSettings";
 import { createLegalMock } from "./legal";
 import { createOpsMocks } from "./ops";
@@ -173,10 +174,11 @@ export function createMockApi(opts: { now?: () => number } = {}): ApiClient {
     communication: createCommunicationMock(sh),
     content: createContentMock(sh),
     instantSettings: createInstantSettingsMock(),
+    coupons: createCouponsMock(),
   };
 
   // Every domain API runs the server timers first. Auth and notifications stay as they are.
-  for (const key of ["instant", "approvals", "finance", "areas", "gates", "exports", "staff", "support", "audit", "commandCenter", "work", "customers", "partners", "earnings", "search", "disputes", "quality", "reviews", "macros", "announcements", "calls", "subscriptions", "reReview", "masterData", "reconciliation", "consent", "kpis", "reports", "accountActions", "deletion", "waitlist", "toletModeration", "reveals", "teams", "partnerProfile", "availability", "regularBookings", "catalogue", "instantSettings", "invoices", "cashback", "reclean", "appVersions", "flags", "reblock", "me", "presence", "workspace", "social", "communication", "content"] as const) {
+  for (const key of ["instant", "approvals", "finance", "areas", "gates", "exports", "staff", "support", "audit", "commandCenter", "work", "customers", "partners", "earnings", "search", "disputes", "quality", "reviews", "macros", "announcements", "calls", "subscriptions", "reReview", "masterData", "reconciliation", "consent", "kpis", "reports", "accountActions", "deletion", "waitlist", "toletModeration", "reveals", "teams", "partnerProfile", "availability", "regularBookings", "catalogue", "instantSettings", "coupons", "invoices", "cashback", "reclean", "appVersions", "flags", "reblock", "me", "presence", "workspace", "social", "communication", "content"] as const) {
     (client as unknown as Record<string, unknown>)[key] = withSweep(client[key] as object, sweep);
   }
   return client;

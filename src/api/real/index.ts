@@ -2,6 +2,7 @@ import { ApiUnavailableError, type ApiClient, type AuthApi } from "../types";
 import type { InstantApi } from "../instant";
 import { REFUSED_IN_HYBRID } from "./endpointStatus";
 import { createHttp, type HttpOptions } from "./http";
+import { createRealCoupons } from "./coupons";
 import { createRealInstantSettings } from "./instantSettings";
 import { createPincodeApi } from "./pincodes";
 
@@ -80,6 +81,7 @@ export function createRealApi(opts?: HttpOptions, signIn?: AuthApi): ApiClient {
     availability: refusing("availability"),
     regularBookings: refusing("regularBookings"),
     catalogue: refusing("catalogue"),
+    coupons: opts ? createRealCoupons(createHttp(opts)) : refusing("coupons"),
     instantSettings: opts ? createRealInstantSettings(createHttp(opts)) : refusing("instantSettings"),
     invoices: refusing("invoices"),
     cashback: refusing("cashback"),

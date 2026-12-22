@@ -11,6 +11,7 @@ export const PALETTE_PAGES: PaletteEntry[] = [
   { label: "Validate and release", path: "/instant/validation", dept: 4 },
   { label: "SOS panel", path: "/instant/sos", dept: 4, words: "emergency safety" },
   { label: "Instant prices, rules and offers", path: "/instant/pricing", dept: 4, words: "price discount refund cancellation festival" },
+  { label: "Instant coupons", path: "/instant/coupons", dept: 4, words: "coupon offer budget marketing" },
   { label: "Instant pincode status", path: "/areas/instant", dept: 4, words: "coverage areas" },
   { label: "Payments", path: "/finance/payments", dept: 7 },
   { label: "Refunds", path: "/finance/refunds", dept: 7 },
