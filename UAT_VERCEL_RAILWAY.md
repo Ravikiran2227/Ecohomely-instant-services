@@ -43,3 +43,8 @@ Hybrid wires the READY endpoints (`src/api/real/endpointStatus.ts`) to the Railw
 every other screen keeps the synthetic mock data, and real ids are refused for methods not yet on the server rather than
 sent to the wrong record. A banner reading "UAT: synthetic data only, live where ready" shows in UAT builds. Use `real`
 only when the backend covers the screens under test.
+
+## Email and password only (UAT, no authenticator code)
+
+Owner decision, 22 Dec 2026. Set both: Vercel `VITE_STAFF_PASSWORD_ONLY=true` and Railway `STAFF_PASSWORD_ONLY_ENABLED=true`.
+Staff then have no second factor: a leaked password gives full access to that account. Refused in production. Remove both to turn the authenticator code back on.

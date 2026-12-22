@@ -23,7 +23,7 @@ export const FIREBASE_AUTH_ORIGINS = [FIREBASE_IDENTITY_ORIGIN, FIREBASE_TOKEN_O
 
 export type StaffAuthConfig =
   | { provider: "local" }
-  | { provider: "firebase"; apiKey: string; projectId: string; identityOrigin: string; tokenOrigin: string };
+  | { provider: "firebase"; apiKey: string; projectId: string; identityOrigin: string; tokenOrigin: string; passwordOnly?: boolean };
 
 /** The one Firebase project a UAT build may use (the development project). The production project is refused there. */
 export const UAT_FIREBASE_PROJECT_ID = "ecohomely-dev-4e198";
@@ -54,5 +54,7 @@ export function resolveStaffAuthConfig(env: Record<string, string | undefined>, 
   if (!PROJECT_ID.test(projectId)) throw new StaffAuthConfigError("VITE_FIREBASE_PROJECT_ID is missing or not in the expected form.");
   if (projectId.startsWith("demo-")) throw new StaffAuthConfigError("a demo project id is not a production project.");
   if (api.uatProfile && projectId !== UAT_FIREBASE_PROJECT_ID) throw new StaffAuthConfigError("the UAT profile accepts only the development Firebase project.");
-  return { provider, apiKey, projectId, identityOrigin: FIREBASE_IDENTITY_ORIGIN, tokenOrigin: FIREBASE_TOKEN_ORIGIN };
+  const passwordOnly = env.VITE_STAFF_PASSWORD_ONLY?.trim() === "true";
+  if (passwordOnly && !api.uatProfile) throw new StaffAuthConfigError("VITE_STAFF_PASSWORD_ONLY is for the UAT profile only.");
+  return { provider, ...(passwordOnly ? { passwordOnly } : {}), apiKey, projectId, identityOrigin: FIREBASE_IDENTITY_ORIGIN, tokenOrigin: FIREBASE_TOKEN_ORIGIN };
 }

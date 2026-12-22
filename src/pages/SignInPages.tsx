@@ -23,7 +23,7 @@ function Centered({ title, children }: { title: string; children: React.ReactNod
  * email and password, sent once to the identity service and never kept.
  */
 export function SignIn() {
-  const { api, user } = useSession();
+  const { api, user, startSession } = useSession();
   const nav = useNavigate();
   const loc = useLocation();
   const [params] = useSearchParams();
@@ -42,7 +42,8 @@ export function SignIn() {
     try {
       const r = await api.auth.signIn(address, firebase ? password : undefined);
       setPassword("");
-      if (r.status === "mfa_required") nav("/mfa", { state: { challengeId: r.challengeId } });
+      if (r.status === "signed_in") { startSession(r.session); nav("/", { replace: true }); }
+      else if (r.status === "mfa_required") nav("/mfa", { state: { challengeId: r.challengeId } });
       else if (r.status === "mfa_enrolment_required") nav("/mfa/enrol", { state: { challengeId: r.challengeId } });
       else if (r.status === "locked") setMsg("This account is locked. Ask a Super Admin to unlock it. MFA can never be reset by yourself.");
       else if (r.status === "invalid_credentials") setMsg("The email or password is not correct.");

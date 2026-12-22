@@ -26,6 +26,8 @@ import { fetchMe } from "./identity";
 export type FirebaseStaffAuthOptions = {
   apiKey: string;
   projectId: string;
+  /** UAT only: e-mail and password, no authenticator code. The server must allow it too. */
+  passwordOnly?: boolean;
   identityOrigin: string;
   tokenOrigin: string;
   /** The 05 API base (production profile: https). */
@@ -171,7 +173,7 @@ export function createFirebaseStaffAuth(o: FirebaseStaffAuthOptions): { auth: Au
     try {
       const r = await google(o.tokenOrigin, "/v1/token", new URLSearchParams({ grant_type: "refresh_token", refresh_token: rt }));
       const p = r.ok ? RefreshReply.safeParse(r.json) : null;
-      if (!p?.success || checkStaffToken(p.data.id_token, o.projectId, now()) !== null) return end();
+      if (!p?.success || checkStaffToken(p.data.id_token, o.projectId, now(), !o.passwordOnly) !== null) return end();
       tokens = { idToken: p.data.id_token, refreshToken: p.data.refresh_token };
       schedule();
       return true;
@@ -189,7 +191,7 @@ export function createFirebaseStaffAuth(o: FirebaseStaffAuthOptions): { auth: Au
   const expired = () => new ApiError("conflict", "This sign-in step expired. Sign in again.", "challenge_expired");
 
   async function startSession(idToken: string, refreshToken: string): Promise<Session> {
-    const p = checkStaffToken(idToken, o.projectId, now());
+    const p = checkStaffToken(idToken, o.projectId, now(), !o.passwordOnly);
     if (p) tokenProblem(p);
     tokens = { idToken, refreshToken };
     try {
@@ -225,6 +227,12 @@ export function createFirebaseStaffAuth(o: FirebaseStaffAuthOptions): { auth: Au
         if (!totp) return { status: "locked" };
         challenges.set(id, { kind: "verify", pending: p.data.mfaPendingCredential, enrollmentId: totp.mfaEnrollmentId, at: now() });
         return { status: "mfa_required", challengeId: id };
+      }
+      if (o.passwordOnly) {
+        if (checkStaffToken(p.data.idToken, o.projectId, now(), false) !== null) return { status: "invalid_credentials" };
+        const t = Tokens.safeParse(r.json);
+        if (!t.success) throw new TransportError("unavailable", "The sign-in service sent a reply the console does not recognise.", "bad_response");
+        return { status: "signed_in", session: await startSession(t.data.idToken, t.data.refreshToken) };
       }
       // No second factor yet: only a staff account (claim set by the server) may enrol; the token is not kept as a session.
       if (checkStaffToken(p.data.idToken, o.projectId, now(), false) !== null) return { status: "invalid_credentials" };

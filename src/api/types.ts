@@ -33,6 +33,8 @@ export const SignInResultSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("mfa_required"), challengeId: z.string() }),
   z.object({ status: z.literal("mfa_enrolment_required"), challengeId: z.string() }),
   z.object({ status: z.literal("locked") }),
+  /** UAT password-only sign-in: no second step. */
+  z.object({ status: z.literal("signed_in"), session: z.lazy(() => SessionSchema) }),
   z.object({ status: z.literal("unknown_account") }),
   /** F1-B6 Firebase: wrong email OR wrong password (one answer for both, so accounts cannot be discovered). */
   z.object({ status: z.literal("invalid_credentials") }),
