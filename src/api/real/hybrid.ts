@@ -282,7 +282,8 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
       // it is thrown, so the screen shows its error state instead of a half list.
       async list(user, filter = {}) {
         const wantsReal = !filter.kind || filter.kind === "pincode_status" || filter.kind === "pincode_suspension" || filter.kind === "pincode_reblock";
-        const quiet = (p: Promise<ApprovalView[]>): Promise<ApprovalView[]> => p.catch((e: unknown) => (e instanceof ApiError && (e.code === "forbidden" || e.code === "validation") ? [] : Promise.reject(e)));
+        // not_found: a feature switched off on this server (payouts, holds, ...) has no route; that source is just empty.
+        const quiet = (p: Promise<ApprovalView[]>): Promise<ApprovalView[]> => p.catch((e: unknown) => (e instanceof ApiError && (e.code === "forbidden" || e.code === "validation" || e.code === "not_found") ? [] : Promise.reject(e)));
         const none = Promise.resolve([] as ApprovalView[]);
         const [realItems, realRefunds, realBatches, realHolds, realErasures, realParityB, mockItems] = await Promise.all([
           wantsReal ? real.approvals.list(user) : none,
