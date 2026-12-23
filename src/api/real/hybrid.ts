@@ -44,7 +44,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
   const http = createHttp({ ...opts, token: opts.token ?? store.get });
   const ops = createHttp({ ...opts, token: store.legacy }); // older operations realm: local dev operations principal
   const real = createPincodeApi(http, store.identity);
-  const jobs = createRealJobs(http, ops);
+  const jobs = createRealJobs(http, ops, !!opts.token); // a token is given only by deployed (Firebase) staff sign-in
   // The local server's clock (its dev test clock may be moved for the payout week close); the browser clock when it is not readable.
   const serverNow = async (): Promise<number> => {
     const r = (await ops.get("/dev/test-clock").catch(() => null)) as { now?: unknown } | null;

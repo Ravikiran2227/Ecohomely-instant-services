@@ -63,8 +63,11 @@ export function summaryOf(j: RJ): JobSummary {
 }
 
 /** Staff-realm calls use `staff`; legacy operations reads use `ops` (their token is the local dev operations principal). */
-export function createRealJobs(staff: Http, ops: Http) {
-  const list = async () => parse(JobList, await ops.get("/dev/operations/jobs", { limit: 100 })).items;
+export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
+  // A deployed server has no `/dev` routes: signed-in staff read the same handlers under `/operations` (IO).
+  const read = staffRealm ? staff : ops;
+  const base = staffRealm ? "/operations" : "/dev/operations";
+  const list = async () => parse(JobList, await read.get(`${base}/jobs`, { limit: 100 })).items;
   const scheduledPage = async (q: Record<string, string | number | undefined>): Promise<ScheduledJobPage> => {
     const r = parse(ScheduledList, await staff.get("/operations/scheduled-jobs", q));
     return {
@@ -82,9 +85,9 @@ export function createRealJobs(staff: Http, ops: Http) {
       return (await list()).map(summaryOf);
     },
     async getJob(id: string): Promise<JobDetail> {
-      const j = parse(RealJob, await ops.get(`/dev/operations/jobs/${encodeURIComponent(id)}`));
-      const ev = parse(Events, await ops.get(`/dev/operations/jobs/${encodeURIComponent(id)}/events`)).items;
-      const pay = await ops.get(`/dev/operations/jobs/${encodeURIComponent(id)}/payment`).then((p) => parse(RealPayment, p)).catch(() => null);
+      const j = parse(RealJob, await read.get(`${base}/jobs/${encodeURIComponent(id)}`));
+      const ev = parse(Events, await read.get(`${base}/jobs/${encodeURIComponent(id)}/events`)).items;
+      const pay = await read.get(`${base}/jobs/${encodeURIComponent(id)}/payment`).then((p) => parse(RealPayment, p)).catch(() => null);
       const advancePaid = j.status !== "payment_pending";
       const amount = pay?.amount_minor ?? 0;
       return JobDetailSchema.parse({
