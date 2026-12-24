@@ -57,6 +57,7 @@ function Rules({ view, busy, save }: SectionProps) {
         </div>
         <Field label="Kept from a cancelled booking (10 to 30%, empty for none)">{(x) => <Input id={x} inputMode="decimal" value={form.deduction} disabled={!view.can_edit} onChange={(e) => setForm({ ...form, deduction: e.target.value })} />}</Field>
         <p className="text-sm">A customer cannot cancel once cleaning has started.</p>
+        <p className="text-sm">Leave empty until the client gives the charges: no fee, full refund before the professional arrives, advance kept after arrival.</p>
         {view.can_edit ? (
           <Button disabled={busy || !ok} onClick={() => save({ rules: { booking_discounts_bps: form.discounts.map((d) => Math.round(Number(d) * 100)), cancellation_deduction_bps: form.deduction === "" ? null : Math.round(Number(form.deduction) * 100) } })}>Save rules</Button>
         ) : null}
