@@ -7,7 +7,7 @@
  * Document images are not opened here (E-41 file read is a separate, logged call).
  */
 import { z } from "zod";
-import type { BankDetails, OpenedDocument, PartnerApplication, Withdrawal } from "../work";
+import type { BankDetails, OpenedDocument, PartnerApplication, Withdrawal, JobMessage } from "../work";
 import { ApiError, TransportError } from "../errors";
 import type { Http } from "./http";
 
@@ -115,6 +115,9 @@ export function createRealGates(http: Http) {
       if (!a.training_assignment_id) throw new ApiError("conflict", "No training is assigned yet.", "no_assignment");
       await http.post(`/operations/training/${encodeURIComponent(a.training_assignment_id)}/assessment`, { result, ...(score !== null ? { score } : {}), ...(reasonCode ? { reason_code: reasonCode } : {}) });
       return one(id);
+    },
+    async jobMessages(jobId: string, reason: string): Promise<JobMessage[]> {
+      return ((await http.post(`/operations/job-messages/${encodeURIComponent(jobId)}`, { reason })) as { items: JobMessage[] }).items;
     },
     async withdrawals(): Promise<Withdrawal[]> {
       return ((await http.get("/operations/withdrawals")) as { items: Withdrawal[] }).items;

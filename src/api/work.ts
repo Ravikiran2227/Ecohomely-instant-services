@@ -186,6 +186,8 @@ export interface GatesApi {
   decideApplication(user: StaffUser, appId: string, decision: "approved" | "rejected", reasonCode: string, servicePincodes?: string[]): Promise<PartnerApplication>;
   /** E-01 (gate 1): link a Regular partner's approval to their sign-in (PM, or the head of D2). */
   linkRegularApproval(user: StaffUser, uid: string, approvalRef: string, reasonCode: string): Promise<void>;
+  /** One booking's customer and partner chat, with a logged reason (server flag INSTANT_JOB_ROOM_ENABLED). */
+  jobMessages(user: StaffUser, jobId: string, reason: string): Promise<JobMessage[]>;
   /** Partner withdrawals (server flag INSTANT_WALLET_ENABLED). Approve by Finance Approver; a second person records the transfer. */
   withdrawals(user: StaffUser): Promise<Withdrawal[]>;
   withdrawalBankDetails(user: StaffUser, id: string, reason: string): Promise<BankDetails>;
@@ -294,6 +296,13 @@ export interface CommandCenterApi {
 }
 export interface WorkApi {
   myWork(user: StaffUser): Promise<WorkItem[]>;
+}
+
+export interface JobMessage {
+  id: string;
+  sender: string;
+  body: string;
+  created_at: string;
 }
 
 export interface Withdrawal {

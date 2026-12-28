@@ -248,6 +248,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
     },
     gates: {
       ...g,
+      jobMessages: (_u, jobId, reason) => rg.jobMessages(jobId, reason),
       withdrawals: () => rg.withdrawals(),
       withdrawalBankDetails: (_u, id, reason) => rg.withdrawalBankDetails(id, reason),
       withdrawalAction: (_u, id, action, text) => rg.withdrawalAction(id, action, text),

@@ -153,6 +153,7 @@ export function createGatesMock(sh: Shared): GatesApi {
       sh.log(u, "training_assigned", id);
       return view(r);
     },
+    async jobMessages() { throw new ForbiddenError("read job messages without a server"); },
     async withdrawals() { return []; },
     async withdrawalBankDetails() { throw new ForbiddenError("read bank details without a server"); },
     async withdrawalAction() { throw new ForbiddenError("decide a withdrawal without a server"); },

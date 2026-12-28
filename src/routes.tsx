@@ -35,6 +35,7 @@ import { AnnouncementsPage, CallsPage, MacrosPage, MasterDataPage, ReReviewPage,
 import { DisputesPage } from "@/work/DisputesPage";
 import { ActivationPage, MpinPage, RegularApprovalPage, TrainingPage } from "@/work/GatesPages";
 import { WithdrawalsPage } from "@/work/WithdrawalsPage";
+import { JobMessagesPage } from "@/work/JobMessagesPage";
 import { KycPage } from "@/work/KycPage";
 import { PartnerPage, PartnersPage } from "@/work/PartnerDirectory";
 import { PayoutsPage } from "@/work/PayoutsPage";
@@ -97,6 +98,7 @@ export function AppRoutes() {
             <Route element={<RequireCan row="42" what="Regular partner approval (Partner Manager or the head of department 2)" allow={(u) => u.roles.includes("PM") || (u.roles.includes("DH") && u.headOf.includes(2))} />}>
               <Route path="/instant/regular-approval" element={<RegularApprovalPage />} />
               <Route path="/instant/withdrawals" element={<WithdrawalsPage />} />
+              <Route path="/instant/job-messages" element={<JobMessagesPage />} />
             </Route>
             <Route element={<RequireCan row="42" what="the Instant activation queue (matrix row 42)" allow={(u) => can(u, "42", "E", D4)} />}>
               <Route path="/instant/activation" element={<ActivationPage />} />
