@@ -3,7 +3,7 @@ export type ReasonKind =
   | "reassign" | "cancel" | "reject" | "sos_close" | "reveal"
   | "bank" | "approval" | "refund" | "kyc" | "assessment" | "activation" | "pincode" | "staff" | "export" | "mpin" | "ticket"
   | "arrival" | "quality" | "dispute" | "review" | "recon" | "master" | "partner_reveal"
-  | "incident" | "account" | "deletion" | "moderation" | "booking" | "tier" | "schedule" | "cashback" | "app_version" | "flag" | "scoped_reveal" | "reblock" | "partner_status";
+  | "incident" | "account" | "deletion" | "moderation" | "booking" | "tier" | "schedule" | "cashback" | "app_version" | "flag" | "scoped_reveal" | "reblock" | "partner_status" | "regular_approval";
 export type ReasonCode = { code: string; label: string };
 
 const OTHER: ReasonCode = { code: "other", label: "Other (explain in the note)" };
@@ -123,6 +123,10 @@ export const REASON_CODES: Record<ReasonKind, readonly ReasonCode[]> = {
     { code: "name_mismatch", label: "Name does not match" },
     { code: "expired", label: "Expired document" },
     { code: "suspected_tampering", label: "Suspected tampering" },
+    OTHER,
+  ],
+  regular_approval: [
+    { code: "regular_record_checked", label: "Regular partner record checked" }, { code: "regular_reapproval", label: "Approved again after review" },
     OTHER,
   ],
   assessment: [

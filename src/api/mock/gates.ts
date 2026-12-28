@@ -153,6 +153,14 @@ export function createGatesMock(sh: Shared): GatesApi {
       sh.log(u, "training_assigned", id);
       return view(r);
     },
+    async withdrawals() { return []; },
+    async withdrawalBankDetails() { throw new ForbiddenError("read bank details without a server"); },
+    async withdrawalAction() { throw new ForbiddenError("decide a withdrawal without a server"); },
+    async linkRegularApproval(u, uid, approvalRef, code) {
+      if (!u.roles.includes("PM") && !(u.roles.includes("DH") && u.headOf.includes(2))) throw new ForbiddenError("link a Regular approval (Partner Manager, or the head of department 2)");
+      needReason("regular_approval", code);
+      sh.log(u, "regular_approval_linked", `${uid} ${approvalRef}`);
+    },
     async recordAssessment(u, id, result, score, code) {
       if (!canTrain(u)) throw new ForbiddenError("record an assessment (Training Officer, matrix row 41)");
       needReason("assessment", code);

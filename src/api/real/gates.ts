@@ -7,7 +7,7 @@
  * Document images are not opened here (E-41 file read is a separate, logged call).
  */
 import { z } from "zod";
-import type { OpenedDocument, PartnerApplication } from "../work";
+import type { BankDetails, OpenedDocument, PartnerApplication, Withdrawal } from "../work";
 import { ApiError, TransportError } from "../errors";
 import type { Http } from "./http";
 
@@ -115,6 +115,20 @@ export function createRealGates(http: Http) {
       if (!a.training_assignment_id) throw new ApiError("conflict", "No training is assigned yet.", "no_assignment");
       await http.post(`/operations/training/${encodeURIComponent(a.training_assignment_id)}/assessment`, { result, ...(score !== null ? { score } : {}), ...(reasonCode ? { reason_code: reasonCode } : {}) });
       return one(id);
+    },
+    async withdrawals(): Promise<Withdrawal[]> {
+      return ((await http.get("/operations/withdrawals")) as { items: Withdrawal[] }).items;
+    },
+    async withdrawalBankDetails(id: string, reason: string): Promise<BankDetails> {
+      return (await http.post(`/operations/withdrawals/${encodeURIComponent(id)}/bank-details`, { reason })) as BankDetails;
+    },
+    async withdrawalAction(id: string, action: "approve" | "reject" | "paid", text: string): Promise<void> {
+      const body = action === "paid" ? { bank_reference: text } : action === "reject" ? { reason: text } : {};
+      await http.post(`/operations/withdrawals/${encodeURIComponent(id)}/${action}`, body);
+    },
+    /** E-01: gate 1. Repeating the same link changes nothing; a different one is a 409. */
+    async linkRegularApproval(uid: string, approvalRef: string, reasonCode: string): Promise<void> {
+      await http.put(`/operations/partner-identities/${encodeURIComponent(uid)}/regular-approval`, { regular_approval_ref: approvalRef, reason_code: reasonCode });
     },
     /** E-15: gate 6. */
     async setActivation(workerId: string, action: "activate" | "deactivate", reasonCode: string): Promise<void> {

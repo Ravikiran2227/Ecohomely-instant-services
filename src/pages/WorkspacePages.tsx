@@ -163,6 +163,8 @@ export function departmentTools(deptId: number, user: StaffUser): { to: string; 
   { to: "/instant/stuck", label: "Stuck jobs and alerts", ok: can(user, "14", "E", D(4)) },
       { to: "/instant/validation", label: "Validate and release", ok: can(user, "14", "E", D(4)) },
       { to: "/instant/sos", label: "SOS panel", ok: canView(user, "15", D(4)) },
+      { to: "/instant/withdrawals", label: "Partner withdrawals", ok: !!user && ["FO", "FA", "SA", "AU"].some((r) => (user.roles as string[]).includes(r)) },
+      { to: "/instant/regular-approval", label: "Regular partner approval (gate 1)", ok: !!user && (user.roles.includes("PM") || (user.roles.includes("DH") && user.headOf.includes(2))) },
       { to: "/instant/activation", label: "Instant activation (gate 6)", ok: can(user, "42", "E", D(4)) },
       { to: "/instant/pricing", label: "Instant prices, rules and offers", ok: canView(user, "13", D(4)) || user.roles.includes("SA") },
       { to: "/areas/instant", label: "Instant pincode status and waves", ok: canView(user, "17") },

@@ -5,6 +5,29 @@ import { Badge, Button, Card, Input, PageHeader } from "@/ui/primitives";
 import { ApprovalList, Field, Load, selectClass, useAction, useApi } from "./common";
 import { GateStrip } from "./PartnerPages";
 
+/** E-01 (gate 1): a Regular partner must be linked here before they can apply for Instant. */
+export function RegularApprovalPage() {
+  const { user, api } = useApi();
+  const act = useAction(() => {});
+  const [uid, setUid] = useState("");
+  const [ref, setRef] = useState("");
+  const ready = /^\S{1,128}$/.test(uid.trim()) && ref.trim().length > 0;
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Regular partner approval" subtitle="Link an approved Regular partner to their sign-in (gate 1). Check the Regular record first; a sign-in can be linked to one approval only." />
+      {act.banner}
+      <Card className="space-y-3">
+        <Field label="Partner sign-in ID">{(id) => <Input id={id} value={uid} maxLength={128} onChange={(e) => setUid(e.target.value)} />}</Field>
+        <Field label="Regular partner reference">{(id) => <Input id={id} value={ref} maxLength={128} onChange={(e) => setRef(e.target.value)} />}</Field>
+        {ready ? (
+          <ReasonForm kind="regular_approval" confirmLabel="Link approval" busy={act.busy}
+            onConfirm={(code) => { void act.run(() => api.gates.linkRegularApproval(user, uid.trim(), ref.trim(), code), "Regular approval linked.").then((ok) => { if (ok) { setUid(""); setRef(""); } }); }} />
+        ) : <p className="text-sm text-muted">Enter both values to continue.</p>}
+      </Card>
+    </div>
+  );
+}
+
 /** AS-55: training and assessment (gate 5). */
 export function TrainingPage() {
   const { user, api } = useApi();

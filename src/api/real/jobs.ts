@@ -121,10 +121,10 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
     },
     /** The real validate command moves the job straight to ready_for_dispatch (there is no separate release). */
     async validateJob(id: string): Promise<void> {
-      await ops.post(`/dev/operations/jobs/${encodeURIComponent(id)}/validate`, {});
+      await read.post(`${base}/jobs/${encodeURIComponent(id)}/validate`, {});
     },
     async availablePartners(): Promise<AvailablePartner[]> {
-      const w = parse(Workers, await ops.get("/dev/operations/workers", { limit: 100 })).items;
+      const w = parse(Workers, await read.get(`${base}/workers`, { limit: 100 })).items;
       return w.filter((x) => x.active).map((x) => ({ id: x.id, label: `${workerLabel(x.id)}, distance not provided`, distanceKm: 0, pincode: "not provided" }));
     },
     /** E-93: IO (or DH as head of D4). The partner still has to accept. The server keeps no undo, so none is offered. */
@@ -133,7 +133,7 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
       return { undoToken: "", undoExpiresAt: Date.now() };
     },
     async payments(): Promise<PaymentView[]> {
-      const rows = parse(PaymentList, await ops.get("/dev/operations/payments", { limit: 100 })).items;
+      const rows = parse(PaymentList, await read.get(`${base}/payments`, { limit: 100 })).items;
       return rows
         .filter((p) => p.status === "captured" || p.refunded_minor > 0)
         .map((p) => ({

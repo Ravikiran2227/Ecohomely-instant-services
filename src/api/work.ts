@@ -184,6 +184,12 @@ export interface GatesApi {
   decideDocument(user: StaffUser, appId: string, doc: DocType, decision: "verified" | "rejected", reasonCode: string): Promise<PartnerApplication>;
   /** Gate 3 decision. Not allowed for a partner the same person trained or activated (409 separation_of_duties). */
   decideApplication(user: StaffUser, appId: string, decision: "approved" | "rejected", reasonCode: string, servicePincodes?: string[]): Promise<PartnerApplication>;
+  /** E-01 (gate 1): link a Regular partner's approval to their sign-in (PM, or the head of D2). */
+  linkRegularApproval(user: StaffUser, uid: string, approvalRef: string, reasonCode: string): Promise<void>;
+  /** Partner withdrawals (server flag INSTANT_WALLET_ENABLED). Approve by Finance Approver; a second person records the transfer. */
+  withdrawals(user: StaffUser): Promise<Withdrawal[]>;
+  withdrawalBankDetails(user: StaffUser, id: string, reason: string): Promise<BankDetails>;
+  withdrawalAction(user: StaffUser, id: string, action: "approve" | "reject" | "paid", text: string): Promise<void>;
   assignTraining(user: StaffUser, appId: string): Promise<PartnerApplication>;
   /** Gate 5. Not by the person who verified this partner. Needs gates 3 and 4. */
   recordAssessment(user: StaffUser, appId: string, result: "pass" | "fail", score: number, reasonCode: string): Promise<PartnerApplication>;
@@ -289,3 +295,9 @@ export interface CommandCenterApi {
 export interface WorkApi {
   myWork(user: StaffUser): Promise<WorkItem[]>;
 }
+
+export interface Withdrawal {
+  id: string; worker_id: string; amount_minor: number; status: "requested" | "approved" | "paid" | "rejected";
+  holder_name: string; ifsc: string; account_last4: string; requested_at: string; bank_reference: string | null; reason: string | null;
+}
+export interface BankDetails { holder_name: string; account_number: string; ifsc: string; amount_minor: number }
