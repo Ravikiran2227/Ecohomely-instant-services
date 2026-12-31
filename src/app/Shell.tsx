@@ -1,8 +1,8 @@
 import {
   BadgeCheck, Bell, CalendarCheck, ChartColumn, ChevronsLeft, ChevronsRight, CircleHelp, LayoutDashboard, LifeBuoy, ListChecks, Menu, Search, Settings, ShieldAlert,
-  Megaphone, MessagesSquare, Package, Share2, ShieldCheck, Truck, UserCog, Users, Wallet, Zap, type LucideIcon,
+  ChevronDown, ChevronRight, Megaphone, MessagesSquare, Package, Share2, ShieldCheck, Truck, UserCog, Users, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Toaster } from "sonner";
 import { CommandPalette, usePaletteHotkey } from "./CommandPalette";
@@ -14,6 +14,7 @@ import { apiConfig } from "@/config/runtime";
 import { fullName, shortName } from "@/departments/labels";
 import { DEPARTMENTS } from "@/departments/registry";
 import { usePolled } from "@/instant/hooks";
+import { departmentTools } from "@/pages/WorkspacePages";
 import { cn } from "@/lib/cn";
 import { Button } from "@/ui/primitives";
 import { ShortcutsDialog, useShortcuts } from "./Shortcuts";
@@ -51,6 +52,21 @@ function SideLink({ to, label, Icon, collapsed, count, tip }: { to: string; labe
   );
 }
 
+/** Already in the top part of the sidebar, or reachable from the top bar. */
+const NOT_LISTED = new Set(["/search", "/approvals", "/admin/staff"]);
+/** With this many departments or fewer every page is listed at once; with more, a department opens on click. */
+const OPEN_ALL_UP_TO = 4;
+
+function ToolLink({ to, label }: { to: string; label: string }) {
+  return (
+    <li>
+      <NavLink to={to} end className={({ isActive }) => cn("block rounded-sm py-1.5 pl-9 pr-2 text-[13px] leading-tight text-sidebar-ink hover:bg-brand-900", isActive && "bg-brand-800 font-medium text-white")}>
+        {label}
+      </NavLink>
+    </li>
+  );
+}
+
 /** A pill in the top bar that links to a queue and shows a number from the server. */
 function AlertPill({ to, label, count, critical }: { to: string; label: string; count: number; critical?: boolean }) {
   const hot = count > 0;
@@ -77,6 +93,7 @@ export function Shell() {
   const nav = useNavigate();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toggled, setToggled] = useState<Record<number, boolean>>({});
   usePaletteHotkey(setPaletteOpen);
   const [helpOpen, setHelpOpen] = useState(false);
   useShortcuts(useCallback(() => setPaletteOpen(true), []), useCallback(() => setHelpOpen(true), []));
@@ -102,6 +119,13 @@ export function Shell() {
   const mine = (myDepartments ?? []).filter((id) => canOpenDepartment(user, id));
   const visible = (ids: number[]) => DEPARTMENTS.filter((d) => ids.includes(d.id) && canOpenDepartment(user, d.id));
   const rail = collapsed && !menuOpen;
+  // Every page the person's roles open is listed, under its department; a page of a department they cannot open goes under "Your tools".
+  const toolsOf = (id: number) => departmentTools(id, user).filter((t) => !NOT_LISTED.has(t.to));
+  const open = GROUPS.flatMap((g) => visible(g.ids));
+  const listed = new Set(open.flatMap((d) => toolsOf(d.id).map((t) => t.to)));
+  const others = DEPARTMENTS.filter((d) => !canOpenDepartment(user, d.id)).flatMap((d) => toolsOf(d.id))
+    .filter((t, i, all) => !listed.has(t.to) && t.to !== "/exports" && all.findIndex((x) => x.to === t.to) === i);
+  const isOpen = (id: number) => toggled[id] ?? (open.length <= OPEN_ALL_UP_TO || where === `/departments/${id}` || toolsOf(id).some((t) => t.to.split("?")[0] === where));
 
   return (
     <div className="flex h-full">
@@ -127,13 +151,38 @@ export function Shell() {
             <SideLink to="/notifications" label="Notifications" Icon={Bell} collapsed={rail} />
             {can(user, "34", "P") || can(user, "34a", "A") ? <SideLink to="/admin/staff" label="Staff and roles" Icon={UserCog} collapsed={rail} /> : null}
           </ul>
+          {!rail && others.length > 0 ? (
+            <div>
+              <h2 className="px-2.5 pb-1.5 pt-4 text-[11px] font-medium uppercase tracking-wider text-sidebar-group">Your tools</h2>
+              <ul className="space-y-0.5">{others.map((t) => <ToolLink key={t.to} to={t.to} label={t.label} />)}</ul>
+            </div>
+          ) : null}
           {GROUPS.map((g) => {
             const ds = visible(g.ids);
             return ds.length === 0 ? null : (
               <div key={g.label}>
                 <h2 className={cn("px-2.5 pb-1.5 pt-4 text-[11px] font-medium uppercase tracking-wider text-sidebar-group", rail && "sr-only")}>{g.label}</h2>
                 <ul className="space-y-0.5">
-                  {ds.map((d) => <SideLink key={d.id} to={`/departments/${d.id}`} label={shortName(d.id)} tip={fullName(d.id)} Icon={DEPT_ICON[d.id] ?? Settings} collapsed={rail} />)}
+                  {ds.map((d) => {
+                    const tools = rail ? [] : toolsOf(d.id);
+                    const shown = tools.length > 0 && isOpen(d.id);
+                    const Chevron = shown ? ChevronDown : ChevronRight;
+                    return (
+                      <Fragment key={d.id}>
+                        <SideLink to={`/departments/${d.id}`} label={shortName(d.id)} tip={fullName(d.id)} Icon={DEPT_ICON[d.id] ?? Settings} collapsed={rail} />
+                        {tools.length > 0 ? (
+                          <li>
+                            <button type="button" aria-expanded={shown} aria-label={`${shown ? "Hide" : "Show"} ${shortName(d.id)} pages`}
+                              onClick={(e) => { e.stopPropagation(); setToggled((t) => ({ ...t, [d.id]: !shown })); }}
+                              className="flex w-full items-center gap-1 rounded-sm py-1 pl-9 pr-2 text-xs text-sidebar-group hover:bg-brand-900">
+                              <Chevron className="size-3.5" aria-hidden />{tools.length === 1 ? "1 page" : `${tools.length} pages`}
+                            </button>
+                            {shown ? <ul className="space-y-0.5">{tools.map((t) => <ToolLink key={t.to} to={t.to} label={t.label} />)}</ul> : null}
+                          </li>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
                 </ul>
               </div>
             );

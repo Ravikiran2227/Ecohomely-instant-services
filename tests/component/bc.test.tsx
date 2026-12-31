@@ -11,7 +11,7 @@ describe("B-C screens", () => {
     const { container } = renderAt("/instant/validation", { user: OPS_LEAD(), departments: [3, 4] });
     await screen.findByRole("link", { name: "IJ-2045" });
     expect(screen.queryByRole("link", { name: "IJ-2046" })).toBeNull();
-    expect(container.textContent).not.toMatch(/Scheduled|release window/);
+    expect(screen.getByRole("main").textContent).not.toMatch(/Scheduled|release window/);
     expect(screen.getAllByText("ASAP").length).toBeGreaterThan(0);
     await expectNoA11yViolations(container);
   });

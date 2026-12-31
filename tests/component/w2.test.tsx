@@ -581,18 +581,28 @@ describe("My work (W2) and department pages", () => {
   });
   it("gives each department page the links its roles may open", async () => {
     const f = renderAt("/departments/7", { user: FINANCE(), departments: [7] });
-    expect(await screen.findByRole("link", { name: "Payments" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Refund queue" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Payout batches" })).toBeInTheDocument();
+    expect(await within(await screen.findByRole("main")).findByRole("link", { name: "Payments" })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Refund queue" })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Payout batches" })).toBeInTheDocument();
     await expectNoA11yViolations(f.container);
     f.unmount();
     const v = renderAt("/departments/11", { user: VERIFIER(), departments: [11] });
-    expect(await screen.findByRole("link", { name: /KYC and Instant documents/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Training and assessment/ })).toBeNull(); // VO has no row 41
+    expect(await within(await screen.findByRole("main")).findByRole("link", { name: /KYC and Instant documents/ })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: /Training and assessment/ })).toBeNull(); // VO has no row 41
     v.unmount();
     const o = renderAt("/departments/12", { user: OWNER(), departments: [12] });
-    expect(await screen.findByRole("link", { name: "Staff, roles and departments" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Audit log" })).toBeInTheDocument();
+    expect(await within(await screen.findByRole("main")).findByRole("link", { name: "Staff, roles and departments" })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Audit log" })).toBeInTheDocument();
     o.unmount();
+  });
+});
+
+describe("sidebar follows the roles", () => {
+  it("lists the pages a role opens without a search, and not the others", async () => {
+    renderAt("/my-work", { user: VERIFIER(), departments: [11] });
+    const nav = within(await screen.findByRole("navigation", { name: "Main" }));
+    expect(nav.getByRole("link", { name: /KYC and Instant documents/ })).toBeInTheDocument();
+    expect(nav.queryByRole("link", { name: /Training and assessment/ })).toBeNull();
+    expect(nav.queryByRole("link", { name: "Payout batches" })).toBeNull();
   });
 });

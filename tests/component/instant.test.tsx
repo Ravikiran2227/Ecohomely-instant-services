@@ -482,16 +482,16 @@ describe("AS-04 My work (Instant items) and AS-07 notifications", () => {
   });
   it("lists the Instant screens on the department 4 page, only those the person may open", async () => {
     const { container } = renderAt("/departments/4");
-    expect(await screen.findByRole("link", { name: "Live dispatch board" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Stuck jobs and alerts" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "SOS panel" })).toBeInTheDocument();
+    expect(await within(await screen.findByRole("main")).findByRole("link", { name: "Live dispatch board" })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Stuck jobs and alerts" })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "SOS panel" })).toBeInTheDocument();
     await expectNoA11yViolations(container);
   });
   it("hides the dispatch screens from a viewer on the department page", async () => {
     renderAt("/departments/4", { user: CS_ONLY() });
-    expect(await screen.findByRole("link", { name: "Live dispatch board" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Stuck jobs and alerts" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Validate and release" })).toBeNull();
+    expect(await within(await screen.findByRole("main")).findByRole("link", { name: "Live dispatch board" })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: "Stuck jobs and alerts" })).toBeNull();
+    expect(within(screen.getByRole("main")).queryByRole("link", { name: "Validate and release" })).toBeNull();
   });
 });
 

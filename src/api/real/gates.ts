@@ -39,13 +39,17 @@ export function applicationView(a: A): PartnerApplication {
     return { type: t, status: s as "submitted" | "verified" | "rejected", reasonCode: null };
   });
   const g3 = st === "approved" ? "passed" : st === "rejected" ? "failed" : "open";
-  const states = ["passed", "passed", g3, "locked", "locked", "locked", "locked"] as const;
+  const training = !a.training_assignment_status ? "not_assigned" : /pass/.test(a.training_assignment_status) ? "passed" : /fail/.test(a.training_assignment_status) ? "failed" : "assigned";
+  // The server assigns a course only after gates 1 to 4 (409 `gate_order`), so an assignment means gate 4 is passed.
+  const g4 = training === "not_assigned" ? "locked" : "passed";
+  const g5 = training === "not_assigned" ? "locked" : training === "assigned" ? "open" : training;
+  const states = ["passed", "passed", g3, g4, g5, "locked", "locked"] as const;
   const pin = a.home_pincode ?? a.requested_pincodes[0] ?? "not provided";
   return {
     id: a.id, partnerId: a.worker_id ?? a.id, label: `Applicant ${a.id} (name masked)`, pincode: pin, requestedPincodes: a.requested_pincodes, approvedPincodes: a.approved_pincodes,
     experienceYears: a.experience_years ?? null, about: a.about ?? null, submittedAt: a.submitted_at ? Date.parse(a.submitted_at) : 0, status: st, documents: docs, trial: "none",
     // CR-T34: the newest assignment's status; a score is not sent on the read, so it stays null.
-    training: { status: !a.training_assignment_status ? "not_assigned" : /pass/.test(a.training_assignment_status) ? "passed" : /fail/.test(a.training_assignment_status) ? "failed" : "assigned", score: null }, instantActive: false,
+    training: { status: training, score: null }, instantActive: false,
     gates: GATE_NAMES.map((name, i) => ({ gate: i + 1, name, state: states[i] ?? "locked" })), verifiedByName: null, trainedByName: null, activatedByName: null,
     verifiedById: null, trainedById: null, activatedById: null,
   };
@@ -60,7 +64,9 @@ export function createRealGates(http: Http) {
   const one = async (id: string) => applicationView(parse(App, await http.get(`/operations/worker-applications/${encodeURIComponent(id)}`)));
   return {
     async applications(): Promise<PartnerApplication[]> {
-      return parse(Page, await http.get("/operations/worker-applications", { limit: 50 })).items.map(applicationView);
+      const items = parse(Page, await http.get("/operations/worker-applications", { limit: 50 })).items;
+      // The list does not carry the training assignment; the single read does. Without it every partner looks "not assigned".
+      return Promise.all(items.map((a) => (a.worker_id && /approv/.test(a.status) ? one(a.id).catch(() => applicationView(a)) : applicationView(a))));
     },
     async startReview(id: string): Promise<PartnerApplication> {
       await http.post(`/operations/worker-applications/${encodeURIComponent(id)}/start-review`, {});
