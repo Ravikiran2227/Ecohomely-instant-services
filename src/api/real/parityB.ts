@@ -14,7 +14,7 @@ import type { StaffUser } from "@/auth/permissions";
 import type { AnnouncementView, AnnouncementRules, AudienceOption, ReReviewItem } from "../bd";
 import { ApiError, TransportError } from "../errors";
 import type { AppVersionRow } from "../platform";
-import type { ApprovalKind, ApprovalStatus, ApprovalView, ExportDataset, ExportRecord, StaffMember } from "../work";
+import type { ApprovalKind, ApprovalStatus, ApprovalView, ExportDataset, ExportRecord, StaffMember, NewStaffMember } from "../work";
 import type { Http } from "./http";
 import { effectiveUser, type RealIdentity } from "./identity";
 
@@ -140,6 +140,7 @@ const AccessProposal = z.object({
 });
 type AccessItem = z.infer<typeof AccessProposal>;
 const AccessProposals = z.object({ items: z.array(AccessProposal) });
+const Added = z.object({ staff_id: z.string(), password_email: z.enum(["sent", "not_sent", "not_needed"]) });
 const Disabled = z.object({ staff_id: z.string(), active: z.boolean(), changed: z.boolean() });
 const consoleRoles = (rs: string[]): Role[] => ROLES.filter((r) => rs.map((x) => x.toUpperCase()).includes(r));
 const accessText = (p: AccessItem) =>
@@ -249,6 +250,14 @@ export function createRealParityB(http: Http, identity: () => RealIdentity | nul
   // PM-03 ------------------------------------------------------------------------------------------------------------
   const accessList = async (state?: "pending") => parse(AccessProposals, await http.get("/operations/staff-admin/proposals", { state, limit: 100 })).items;
   const staff = {
+    /** 409 `email_in_use`, `already_staff`; 503 `staff_invite_unavailable` until the server has its Firebase key. */
+    async addMember(_u: StaffUser, input: NewStaffMember): Promise<{ passwordEmail: "sent" | "not_sent" | "not_needed" }> {
+      const r = parse(Added, await http.post("/operations/staff-admin/members", {
+        email: input.email.trim(), display_name: input.displayName.trim(), role: input.role.toLowerCase(), reason_code: input.reasonCode,
+        ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+      }));
+      return { passwordEmail: r.password_email };
+    },
     async list(_u: StaffUser): Promise<StaffMember[]> {
       const [members, pending] = await Promise.all([
         http.get("/operations/staff-admin/members", { limit: 100 }).then((x) => parse(Members, x).items), accessList("pending"),

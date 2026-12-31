@@ -97,7 +97,12 @@ export function AppRoutes() {
             {/* W2: approvals and the rest. */}
             <Route element={<RequireCan row="42" what="Regular partner approval (Partner Manager or the head of department 2)" allow={(u) => u.roles.includes("PM") || (u.roles.includes("DH") && u.headOf.includes(2))} />}>
               <Route path="/instant/regular-approval" element={<RegularApprovalPage />} />
+            </Route>
+            {/* Same roles as the server routes and the Account menu links. */}
+            <Route element={<RequireCan row="44" what="partner withdrawals (Finance Officer, Finance Approver, Super Admin, Auditor)" allow={(u) => u.roles.some((r) => r === "FO" || r === "FA" || r === "SA" || r === "AU")} />}>
               <Route path="/instant/withdrawals" element={<WithdrawalsPage />} />
+            </Route>
+            <Route element={<RequireCan row="28" what="booking chat (Support, Super Admin)" allow={(u) => u.roles.some((r) => r === "CS" || r === "SA")} />}>
               <Route path="/instant/job-messages" element={<JobMessagesPage />} />
             </Route>
             <Route element={<RequireCan row="42" what="the Instant activation queue (matrix row 42)" allow={(u) => can(u, "42", "E", D4)} />}>

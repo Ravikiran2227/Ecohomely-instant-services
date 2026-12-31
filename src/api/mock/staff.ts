@@ -58,6 +58,10 @@ export function createStaffMock(sh: Shared): StaffApi {
   };
 
   const api: StaffApi = {
+    async addMember(u) {
+      mustPropose(u);
+      throw new ValidationError("Adding a person works only when the console is connected to the server.", "server_only");
+    },
     async list(u) {
       if (!(can(u, "34", "P") || can(u, "34a", "A"))) throw new ForbiddenError("see staff accounts (Super Admin, matrix rows 34 and 34a)");
       return sh.staff.map<StaffMember>((s) => ({

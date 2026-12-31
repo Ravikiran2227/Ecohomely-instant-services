@@ -63,6 +63,8 @@ export interface AuthApi {
   readonly kind?: "local" | "firebase";
   /** The local sign-in takes the email only; Firebase needs the password too (never stored, never logged). */
   signIn(email: string, password?: string): Promise<SignInResult>;
+  /** Firebase only: e-mails a password reset link. Resolves the same way whether or not the account exists. */
+  resetPassword?(email: string): Promise<void>;
   /**
    * Mock rule: the code "123456" passes (synthetic; there is no real second factor offline). `enrolled`: the TOTP factor
    * was added (Firebase); the person signs in again so the new token carries the second factor.

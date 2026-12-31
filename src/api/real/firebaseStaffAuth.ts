@@ -239,6 +239,11 @@ export function createFirebaseStaffAuth(o: FirebaseStaffAuthOptions): { auth: Au
       challenges.set(id, { kind: "enrol", idToken: p.data.idToken, sessionInfo: null, at: now() });
       return { status: "mfa_enrolment_required", challengeId: id };
     },
+    async resetPassword(email) {
+      const r = await google(o.identityOrigin, "/v1/accounts:sendOobCode", { requestType: "PASSWORD_RESET", email: email.trim() });
+      // An unknown address answers like a known one, so the page never tells who has an account.
+      if (!r.ok && fbCode(r.json) !== "EMAIL_NOT_FOUND") refused(r.json);
+    },
     async startMfaEnrolment(challengeId) {
       const c = take(challengeId);
       if (!c || c.kind !== "enrol") throw expired();

@@ -147,7 +147,7 @@ export interface AreasApi {
 }
 
 // ---------------------------------------------------------------- partner gates (S1: E-06 to E-15) and MPIN reset (r37, r38)
-export type DocType = "aadhaar" | "pan" | "bank" | "photo";
+export type DocType = "aadhaar" | "pan" | "bank" | "photo" | "police" | "tool_kit";
 export type GateState = "passed" | "open" | "locked" | "failed";
 export type PartnerApplication = {
   id: string;
@@ -157,6 +157,9 @@ export type PartnerApplication = {
   /** E-03: the pincodes the partner asked to serve (1 to 10) and the ones Operations approved on verification (E-09). */
   requestedPincodes: string[];
   approvedPincodes: string[];
+  /** What the partner says about their experience (optional). */
+  experienceYears?: number | null;
+  about?: string | null;
   submittedAt: number;
   status: "submitted" | "under_review" | "approved" | "rejected";
   documents: { type: DocType; status: "submitted" | "verified" | "rejected"; reasonCode: string | null }[];
@@ -232,8 +235,11 @@ export interface ExportsApi {
 
 // ---------------------------------------------------------------- staff, roles, departments (r34, r34a)
 export type StaffMember = { id: string; email: string; displayName: string; roles: StaffUser["roles"]; departments: number[]; disabled: boolean; mfaEnrolled: boolean; openApprovalId: string | null };
+export type NewStaffMember = { email: string; displayName: string; role: StaffUser["roles"][number]; reasonCode: string; note?: string };
 export interface StaffApi {
   list(user: StaffUser): Promise<StaffMember[]>;
+  /** Creates the sign-in account with no access and proposes its first role (a DIFFERENT Super Admin approves it). */
+  addMember(user: StaffUser, input: NewStaffMember): Promise<{ passwordEmail: "sent" | "not_sent" | "not_needed" }>;
   proposeRoleChange(user: StaffUser, staffId: string, roles: StaffUser["roles"], departments: number[], reasonCode: string, note?: string): Promise<ApprovalView>;
   proposeDisable(user: StaffUser, staffId: string, reasonCode: string, note?: string): Promise<ApprovalView>;
   /** AS-57: reset a person's MFA (row 34 propose, a DIFFERENT Super Admin approves, row 34a). They must enrol TOTP again. */

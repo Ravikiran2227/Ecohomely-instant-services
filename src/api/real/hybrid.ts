@@ -231,7 +231,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
     appVersions: pb.appVersions,                                                                          // PM-25
     announcements: { ...mock.announcements, rules: pb.announcements.rules, list: pb.announcements.list, create: pb.announcements.create,
       send: refuseReal("Sending an announcement (on the server, approving it publishes it)") },           // PM-20
-    staff: { ...mock.staff, list: pb.staff.list, proposeRoleChange: pb.staff.proposeRoleChange,
+    staff: { ...mock.staff, list: pb.staff.list, addMember: pb.staff.addMember, proposeRoleChange: pb.staff.proposeRoleChange,
       proposeDisable: refuseReal("A disable proposal (on the server one Super Admin disables at once)"),
       proposeMfaReset: refuseReal("An MFA reset (it belongs to the Firebase staff realm, not 05)") },     // PM-03
     exports: pb.exports,                                                                                  // PM-26
@@ -252,8 +252,9 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
       withdrawals: () => rg.withdrawals(),
       withdrawalBankDetails: (_u, id, reason) => rg.withdrawalBankDetails(id, reason),
       withdrawalAction: (_u, id, action, text) => rg.withdrawalAction(id, action, text),
-      // Real applications (E-06 to E-09) first, then the synthetic ones; an id starting APP- is synthetic.
-      applications: async (u) => [...(await rg.applications().catch(() => [])), ...(await g.applications(u))],
+      // Deployed sign-in (a token is given): real applications only, and a failed read is shown, never replaced by demo rows.
+      // Local profile: real first, then the synthetic ones; an id starting APP- is synthetic.
+      applications: async (u) => (opts.token ? rg.applications() : [...(await rg.applications().catch(() => [])), ...(await g.applications(u))]),
       startReview: (u, id) => (isMockApp(id) ? g.startReview(u, id) : rg.startReview(id)),
       decideDocument: (u, id, doc, decision, code) => (isMockApp(id) ? g.decideDocument(u, id, doc, decision, code) : rg.decideDocument(id, doc, decision, code)),
       decideApplication: (u, id, decision, code, pins) => (isMockApp(id) ? g.decideApplication(u, id, decision, code, pins) : rg.decideApplication(id, decision, code, pins)),

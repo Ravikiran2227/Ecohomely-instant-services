@@ -201,3 +201,19 @@ describe("Firebase staff sign-in over REST (F1-B6)", () => {
     expect(() => createFirebaseStaffAuth({ apiKey: KEY, projectId: PROJECT, identityOrigin: "http://127.0.0.1:9099", tokenOrigin: FIREBASE_TOKEN_ORIGIN, apiBaseUrl: API })).toThrow(/not a Firebase identity origin/);
   });
 });
+
+describe("Forgot password", () => {
+  const OOB = `${FIREBASE_IDENTITY_ORIGIN}/v1/accounts:sendOobCode`;
+
+  it("asks Firebase for a reset email, and answers an unknown address the same way", async () => {
+    const fb = make({ [OOB]: () => [200, {}] });
+    await fb.auth.resetPassword!(" staff.one@example.invalid ");
+    expect(JSON.parse(String(fb.calls[0]?.init.body))).toEqual({ requestType: "PASSWORD_RESET", email: "staff.one@example.invalid" });
+    await expect(make({ [OOB]: fail("EMAIL_NOT_FOUND") }).auth.resetPassword!("nobody@example.invalid")).resolves.toBeUndefined();
+  });
+
+  it("says when there were too many attempts", async () => {
+    const fb = make({ [OOB]: fail("TOO_MANY_ATTEMPTS_TRY_LATER") });
+    await expect(fb.auth.resetPassword!("staff.one@example.invalid")).rejects.toMatchObject({ message: expect.stringContaining("Too many attempts") });
+  });
+});

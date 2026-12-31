@@ -13,6 +13,7 @@ import type { Http } from "./http";
 
 const Doc = z.object({ doc_type: z.string().optional(), type: z.string().optional(), status: z.string().optional() }).passthrough();
 const App = z.object({
+  experience_years: z.number().nullable().optional(), about: z.string().nullable().optional(),
   id: z.string(), status: z.string(), home_pincode: z.string().nullable().optional(), requested_pincodes: z.array(z.string()).optional().default([]),
   approved_pincodes: z.array(z.string()).optional().default([]), worker_id: z.string().nullable().optional(), documents: z.array(Doc).optional().default([]), submitted_at: z.string().optional(),
   training_assignment_id: z.string().nullable().optional(), training_assignment_status: z.string().nullable().optional(), // CR-T34
@@ -27,10 +28,12 @@ const parse = <T>(schema: z.ZodType<T>, v: unknown): T => {
   return r.data;
 };
 const DOC_TYPES = ["aadhaar", "pan", "bank", "photo"] as const;
+const EXTRA_DOC_TYPES = ["police", "tool_kit"] as const; // listed only when sent
 
 export function applicationView(a: A): PartnerApplication {
   const st = /approv/.test(a.status) ? "approved" : /reject/.test(a.status) ? "rejected" : /review/.test(a.status) ? "under_review" : "submitted";
-  const docs = DOC_TYPES.map((t) => {
+  const sent = EXTRA_DOC_TYPES.filter((t) => a.documents.some((x) => (x.doc_type ?? x.type) === t));
+  const docs = [...DOC_TYPES, ...sent].map((t) => {
     const d = a.documents.find((x) => (x.doc_type ?? x.type) === t);
     const s = /verif|approv/.test(d?.status ?? "") ? "verified" : /reject/.test(d?.status ?? "") ? "rejected" : "submitted";
     return { type: t, status: s as "submitted" | "verified" | "rejected", reasonCode: null };
@@ -40,7 +43,7 @@ export function applicationView(a: A): PartnerApplication {
   const pin = a.home_pincode ?? a.requested_pincodes[0] ?? "not provided";
   return {
     id: a.id, partnerId: a.worker_id ?? a.id, label: `Applicant ${a.id} (name masked)`, pincode: pin, requestedPincodes: a.requested_pincodes, approvedPincodes: a.approved_pincodes,
-    submittedAt: a.submitted_at ? Date.parse(a.submitted_at) : 0, status: st, documents: docs, trial: "none",
+    experienceYears: a.experience_years ?? null, about: a.about ?? null, submittedAt: a.submitted_at ? Date.parse(a.submitted_at) : 0, status: st, documents: docs, trial: "none",
     // CR-T34: the newest assignment's status; a score is not sent on the read, so it stays null.
     training: { status: !a.training_assignment_status ? "not_assigned" : /pass/.test(a.training_assignment_status) ? "passed" : /fail/.test(a.training_assignment_status) ? "failed" : "assigned", score: null }, instantActive: false,
     gates: GATE_NAMES.map((name, i) => ({ gate: i + 1, name, state: states[i] ?? "locked" })), verifiedByName: null, trainedByName: null, activatedByName: null,
@@ -91,7 +94,7 @@ export function createRealGates(http: Http) {
       throw new TransportError("unavailable", "This file type cannot be shown here.", "file_type_unsupported");
     },
     async decideDocument(id: string, doc: string, decision: "verified" | "rejected", reasonCode: string): Promise<PartnerApplication> {
-      await http.post(`/operations/worker-applications/${encodeURIComponent(id)}/documents/${encodeURIComponent(doc)}/decision`, { decision: decision === "verified" ? "approved" : "rejected", reason_code: reasonCode });
+      await http.post(`/operations/worker-applications/${encodeURIComponent(id)}/documents/${encodeURIComponent(doc)}/decision`, { decision, reason_code: reasonCode });
       return one(id);
     },
     /** E-09: gate 3. `service_pincodes` only with an approval (E-03). */

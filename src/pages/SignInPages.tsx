@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { PERSONAS } from "@/api/mock/data";
 import { assignableDepartments } from "@/auth/guards";
@@ -32,6 +33,8 @@ export function SignIn() {
   const [password, setPassword] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [sent, setSent] = useState(false);
   if (user) return <Navigate to="/" replace />;
   const enrolled = (loc.state as { enrolled?: boolean } | null)?.enrolled === true;
 
@@ -55,6 +58,21 @@ export function SignIn() {
     }
   }
 
+  async function forgot() {
+    setMsg(null);
+    setSent(false);
+    if (!email.trim()) { setMsg("Enter your work email first, then choose Forgot password."); return; }
+    setBusy(true);
+    try {
+      await api.auth.resetPassword?.(email);
+      setSent(true);
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "The reset email could not be sent.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Centered title="Sign in to the Admin Console">
       {params.get("reason") === "expired" ? (
@@ -69,11 +87,22 @@ export function SignIn() {
         {firebase ? (
           <>
             <label className="block text-sm font-medium" htmlFor="password">Password</label>
-            <Input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <div className="relative">
+              <Input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required className="w-full pr-10" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <button type="button" className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((v) => !v)}>
+                {showPassword ? <EyeOff aria-hidden="true" className="size-4" /> : <Eye aria-hidden="true" className="size-4" />}
+              </button>
+            </div>
+            {api.auth.resetPassword ? (
+              <div className="text-right">
+                <button type="button" className="text-sm text-primary underline" disabled={busy} onClick={() => void forgot()}>Forgot password?</button>
+              </div>
+            ) : null}
           </>
         ) : null}
         <Button type="submit" disabled={busy} className="w-full">Continue</Button>
         {msg ? <p role="alert" className="text-sm text-danger">{msg}</p> : null}
+        {sent ? <p role="status" className="text-sm">If a staff account uses that email, a reset link has been sent. Check your inbox and spam folder.</p> : null}
       </form>
       {import.meta.env.DEV && !firebase ? (
         <Card className="space-y-2">

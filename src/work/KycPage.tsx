@@ -10,7 +10,7 @@ import { Field, Load, selectClass, useAction, useApi } from "./common";
 import { RecordTable } from "./ListKit";
 import { GateStrip } from "./PartnerPages";
 
-export const DOC_LABEL: Record<DocType, string> = { aadhaar: "Aadhaar", pan: "PAN", bank: "Bank", photo: "Photo" };
+export const DOC_LABEL: Record<DocType, string> = { aadhaar: "Aadhaar", pan: "PAN", bank: "Bank", photo: "Photo", police: "Police", tool_kit: "Tool kit" };
 
 /** AS-53: KYC and Instant document queue (gate 3). */
 export function KycPage() {
@@ -56,6 +56,7 @@ export function KycPage() {
                       <Badge tone={a.status === "approved" ? "ok" : a.status === "rejected" ? "warn" : "neutral"}>{a.status.replace("_", " ")}</Badge>
                     </div>
                     <p className="text-xs text-muted">Pincodes: asked for {a.requestedPincodes.join(", ") || "none"} · approved {a.approvedPincodes.join(", ") || "none yet"}</p>
+                    {a.experienceYears != null || a.about ? <p className="text-xs text-muted">Experience: {a.experienceYears != null ? `${a.experienceYears} years` : "not given"}{a.about ? ` · ${a.about}` : ""}</p> : null}
                     <GateStrip app={a} />
                     {mayReveal && (a.status === "submitted" || a.status === "under_review") ? (
                       <div className="flex flex-wrap items-center gap-2 text-sm">

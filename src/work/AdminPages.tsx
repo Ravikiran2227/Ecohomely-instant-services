@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ROLES, ROLE_NAMES, type Role } from "@/auth/matrix";
+import { can } from "@/auth/permissions";
 import type { ApprovalKind, ApprovalStatus, CommandCenterData } from "@/api/work";
 import { RecordTable } from "./ListKit";
 import { DEPARTMENTS, isLive } from "@/departments/registry";
@@ -124,6 +125,46 @@ export function ExportsPage() {
 
 const R1_DEPARTMENTS = DEPARTMENTS.filter(isLive);
 
+/** AS-57: a new person. The server creates the sign-in with no access; the role waits for a second Super Admin. */
+function AddStaff({ onAdded }: { onAdded: () => void }) {
+  const { user, api } = useApi();
+  const act = useAction(onAdded);
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<Role | "">("");
+  const [sent, setSent] = useState("");
+  const ready = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) && name.trim().length >= 2 && role !== "";
+  const add = async (reasonCode: string, note: string) => {
+    if (role === "") return;
+    let mail = "";
+    const ok = await act.run(async () => { mail = (await api.staff.addMember(user, { email, displayName: name, role, reasonCode, note })).passwordEmail; }, "Added. A different Super Admin must approve the role.");
+    if (!ok) return;
+    setSent(mail === "sent" ? "They were e-mailed a link to set their password." : mail === "not_sent" ? "The password e-mail could not be sent. Send it from the Firebase console." : "They already have a staff sign-in.");
+    setOpen(false); setEmail(""); setName(""); setRole("");
+  };
+  return (
+    <div className="space-y-2">
+      {act.banner}
+      {sent ? <p role="status" className="text-sm">{sent}</p> : null}
+      {!open ? <Button onClick={() => { setSent(""); setOpen(true); }}>Add staff member</Button> : (
+        <Card className="space-y-3" aria-label="Add staff member">
+          <Field label="Work email">{(id) => <Input id={id} type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+          <Field label="Name">{(id) => <Input id={id} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}</Field>
+          <Field label="Role">{(id) => (
+            <select id={id} className={selectClass} value={role} onChange={(e) => setRole(e.target.value as Role | "")}>
+              <option value="">Choose a role…</option>
+              {ROLES.map((r) => <option key={r} value={r}>{r}: {ROLE_NAMES[r]}</option>)}
+            </select>
+          )}</Field>
+          {!ready ? <p className="text-xs text-muted">Enter the e-mail, name and role, then choose a reason.</p> : null}
+          <ReasonForm kind="staff" confirmLabel="Add and propose role" busy={act.busy || !ready} onCancel={() => setOpen(false)} onConfirm={(code, note) => { void add(code, note); }} />
+        </Card>
+      )}
+    </div>
+  );
+}
+
 /** AS-57: staff, roles and departments. One Super Admin proposes; a different one approves. */
 export function StaffPage() {
   const { user, api } = useApi();
@@ -136,6 +177,7 @@ export function StaffPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Staff, roles and departments" subtitle="A change is proposed by one Super Admin and approved by a different one. Forbidden role combinations are refused, and at least two Super Admins must remain." />
+      {can(user, "34", "P") ? <AddStaff onAdded={() => { p.reload(); setVer((v) => v + 1); }} /> : null}
       <Load p={p}>
         {(staff) => (
           <RecordTable label="Staff" rows={staff} getId={(s) => s.id} title={(s) => s.displayName} subtitle="Staff member" notice={act.banner} empty="No staff to show."
