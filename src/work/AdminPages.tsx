@@ -231,7 +231,7 @@ export function StaffPage() {
                       </ul>
                     )}
                   </Section>
-                  {!s.disabled && !s.openApprovalId ? (
+                  {!s.disabled ? (
                     <div className="flex gap-2">
                       <Button variant="secondary" aria-label={`Change roles of ${s.displayName}`} onClick={() => { setEdit({ id: s.id, kind: "roles" }); setRoles([...s.roles]); setDepts([...s.departments]); }}>Change roles</Button>
                       <Button variant="secondary" aria-label={`Disable ${s.displayName}`} onClick={() => setEdit({ id: s.id, kind: "disable" })}>Disable</Button>
