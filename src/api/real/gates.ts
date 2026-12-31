@@ -39,7 +39,7 @@ export function applicationView(a: A): PartnerApplication {
     return { type: t, status: s as "submitted" | "verified" | "rejected", reasonCode: null };
   });
   const g3 = st === "approved" ? "passed" : st === "rejected" ? "failed" : "open";
-  const training = !a.training_assignment_status ? "not_assigned" : /pass/.test(a.training_assignment_status) ? "passed" : /fail/.test(a.training_assignment_status) ? "failed" : "assigned";
+  const training = !a.training_assignment_status ? "not_assigned" : /pass|approved/.test(a.training_assignment_status) ? "passed" : /fail|retraining/.test(a.training_assignment_status) ? "failed" : "assigned";
   // The server assigns a course only after gates 1 to 4 (409 `gate_order`), so an assignment means gate 4 is passed.
   const g4 = training === "not_assigned" ? "locked" : "passed";
   const g5 = training === "not_assigned" ? "locked" : training === "assigned" ? "open" : training;
