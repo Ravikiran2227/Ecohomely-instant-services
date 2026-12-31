@@ -140,7 +140,7 @@ const AccessProposal = z.object({
 });
 type AccessItem = z.infer<typeof AccessProposal>;
 const AccessProposals = z.object({ items: z.array(AccessProposal) });
-const Added = z.object({ staff_id: z.string(), password_email: z.enum(["sent", "not_sent", "not_needed"]) });
+const Added = z.object({ staff_id: z.string(), password_email: z.enum(["sent", "not_sent", "not_needed"]), proposal: z.object({ state: z.string() }).optional() });
 const Disabled = z.object({ staff_id: z.string(), active: z.boolean(), changed: z.boolean() });
 const consoleRoles = (rs: string[]): Role[] => ROLES.filter((r) => rs.map((x) => x.toUpperCase()).includes(r));
 const accessText = (p: AccessItem) =>
@@ -251,12 +251,12 @@ export function createRealParityB(http: Http, identity: () => RealIdentity | nul
   const accessList = async (state?: "pending") => parse(AccessProposals, await http.get("/operations/staff-admin/proposals", { state, limit: 100 })).items;
   const staff = {
     /** 409 `email_in_use`, `already_staff`; 503 `staff_invite_unavailable` until the server has its Firebase key. */
-    async addMember(_u: StaffUser, input: NewStaffMember): Promise<{ passwordEmail: "sent" | "not_sent" | "not_needed" }> {
+    async addMember(_u: StaffUser, input: NewStaffMember): Promise<{ passwordEmail: "sent" | "not_sent" | "not_needed"; applied?: boolean }> {
       const r = parse(Added, await http.post("/operations/staff-admin/members", {
         email: input.email.trim(), display_name: input.displayName.trim(), role: input.role.toLowerCase(), reason_code: input.reasonCode,
         ...(input.note?.trim() ? { note: input.note.trim() } : {}),
       }));
-      return { passwordEmail: r.password_email };
+      return { passwordEmail: r.password_email, applied: r.proposal?.state === "approved" };
     },
     async list(u: StaffUser): Promise<StaffMember[]> {
       const [members, pending] = await Promise.all([

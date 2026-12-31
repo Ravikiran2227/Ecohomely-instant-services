@@ -239,7 +239,7 @@ export type NewStaffMember = { email: string; displayName: string; role: StaffUs
 export interface StaffApi {
   list(user: StaffUser): Promise<StaffMember[]>;
   /** Creates the sign-in account with no access and proposes its first role (a DIFFERENT Super Admin approves it). */
-  addMember(user: StaffUser, input: NewStaffMember): Promise<{ passwordEmail: "sent" | "not_sent" | "not_needed" }>;
+  addMember(user: StaffUser, input: NewStaffMember): Promise<{ passwordEmail: "sent" | "not_sent" | "not_needed"; applied?: boolean }>;
   proposeRoleChange(user: StaffUser, staffId: string, roles: StaffUser["roles"], departments: number[], reasonCode: string, note?: string): Promise<ApprovalView>;
   proposeDisable(user: StaffUser, staffId: string, reasonCode: string, note?: string): Promise<ApprovalView>;
   /** AS-57: reset a person's MFA (row 34 propose, a DIFFERENT Super Admin approves, row 34a). They must enrol TOTP again. */

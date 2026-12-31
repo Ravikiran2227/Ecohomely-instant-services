@@ -140,7 +140,9 @@ function AddStaff({ onAdded }: { onAdded: () => void }) {
   const add = async (reasonCode: string, note: string) => {
     if (role === "") return;
     let mail = "";
-    const ok = await act.run(async () => { mail = (await api.staff.addMember(user, { email, displayName: name, role, reasonCode, note })).passwordEmail; }, "Added. A different Super Admin must approve the role.");
+    let applied = false;
+    const ok = await act.run(async () => { const r = await api.staff.addMember(user, { email, displayName: name, role, reasonCode, note }); mail = r.passwordEmail; applied = r.applied === true; },
+      () => (applied ? "Added. The role is active now." : "Added. A different Super Admin must approve the role."));
     if (!ok) return;
     setSent(mail === "sent" ? "They were e-mailed a link to set their password." : mail === "not_sent" ? "The password e-mail could not be sent. Send it from the Firebase console." : "They already have a staff sign-in.");
     setOpen(false); setEmail(""); setName(""); setRole("");
@@ -178,7 +180,7 @@ export function StaffPage() {
   const [depts, setDepts] = useState<number[]>([]);
   return (
     <div className="space-y-6">
-      <PageHeader title="Staff, roles and departments" subtitle="A change is proposed by one Super Admin and approved by a different one. Forbidden role combinations are refused, and at least two Super Admins must remain." />
+      <PageHeader title="Staff, roles and departments" subtitle="A change may need a second Super Admin to approve it. Forbidden role combinations are refused, and the last Super Admin cannot be removed." />
       {can(user, "34", "P") ? <AddStaff onAdded={() => { p.reload(); setVer((v) => v + 1); }} /> : null}
       <Load p={p}>
         {(staff) => (
@@ -247,7 +249,11 @@ export function StaffPage() {
                           <label key={d.id} className="flex items-center gap-1.5 text-sm"><input type="checkbox" className="size-4" checked={depts.includes(d.id)} onChange={(e) => setDepts(e.target.checked ? [...depts, d.id] : depts.filter((x) => x !== d.id))} />{d.id}. {shortName(d.id)}</label>))}</div>
                       </fieldset>
                       <ReasonForm kind="staff" confirmLabel="Propose change" busy={act.busy} onCancel={() => setEdit(null)}
-                        onConfirm={(code, note) => { void act.run(() => api.staff.proposeRoleChange(user, s.id, roles, depts, code, note), "Proposed. A different Super Admin must approve it.").then((ok) => ok && setEdit(null)); }} />
+                        onConfirm={(code, note) => {
+                          let applied = false;
+                          void act.run(async () => { applied = (await api.staff.proposeRoleChange(user, s.id, roles, depts, code, note)).status === "approved"; },
+                            () => (applied ? "Saved. The change is active now." : "Proposed. A different Super Admin must approve it.")).then((ok) => ok && setEdit(null));
+                        }} />
                     </div>
                   ) : null}
                   {edit?.id === s.id && edit.kind === "mfa" ? (

@@ -31,12 +31,12 @@ export function useAction(reload: () => void) {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   /** Resolves true on success, false when the server refused: callers close a form only on success, so a refusal can be corrected. */
-  async function run(fn: () => Promise<unknown>, done: string): Promise<boolean> {
+  async function run(fn: () => Promise<unknown>, done: string | (() => string)): Promise<boolean> {
     setBusy(true);
     setNotice(null);
     try {
       await fn();
-      setNotice({ kind: "ok", text: done });
+      setNotice({ kind: "ok", text: typeof done === "function" ? done() : done });
       reload();
       return true;
     } catch (e) {
