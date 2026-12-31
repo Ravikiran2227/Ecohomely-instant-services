@@ -7,7 +7,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { Toaster } from "sonner";
 import { CommandPalette, usePaletteHotkey } from "./CommandPalette";
 import { LocalNotice, SHOW_LOCAL_NOTICE } from "./LocalNotice";
-import { canOpenCommandCenter, canOpenDepartment } from "@/auth/permissions";
+import { can, canOpenCommandCenter, canOpenDepartment } from "@/auth/permissions";
 import { useSession } from "@/auth/session";
 import { kpiDepartments } from "@/api/reports";
 import { apiConfig } from "@/config/runtime";
@@ -125,6 +125,7 @@ export function Shell() {
             <SideLink to="/approvals" label="Approvals" Icon={ShieldCheck} collapsed={rail} />
             {kpiDepartments(user).length > 0 ? <SideLink to="/reports/kpis" label="KPI dashboards" Icon={ChartColumn} collapsed={rail} /> : null}
             <SideLink to="/notifications" label="Notifications" Icon={Bell} collapsed={rail} />
+            {can(user, "34", "P") || can(user, "34a", "A") ? <SideLink to="/admin/staff" label="Staff and roles" Icon={UserCog} collapsed={rail} /> : null}
           </ul>
           {GROUPS.map((g) => {
             const ds = visible(g.ids);

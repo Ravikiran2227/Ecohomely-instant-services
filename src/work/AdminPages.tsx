@@ -4,7 +4,8 @@ import { ROLES, ROLE_NAMES, type Role } from "@/auth/matrix";
 import { can } from "@/auth/permissions";
 import type { ApprovalKind, ApprovalStatus, CommandCenterData } from "@/api/work";
 import { RecordTable } from "./ListKit";
-import { accessOf, departmentsOf } from "./staffAccess";
+import { accessOf, accessOfRole, departmentsOf } from "./staffAccess";
+import { Chips, Section } from "./StaffParts";
 import { DEPARTMENTS, isLive } from "@/departments/registry";
 import { shortName } from "@/departments/labels";
 import { usePolled, formatDateTime } from "@/instant/hooks";
@@ -184,11 +185,11 @@ export function StaffPage() {
           <RecordTable label="Staff" rows={staff} getId={(s) => s.id} title={(s) => s.displayName} subtitle="Staff member" notice={act.banner} empty="No staff to show."
             search={(s) => `${s.displayName} ${s.email} ${s.roles.map((r) => `${r} ${ROLE_NAMES[r]}`).join(" ")} ${departmentsOf(s.roles, s.departments).map((d) => shortName(d)).join(" ")} ${accessOf(s.roles).join(" ")}`}
             columns={[
-              { id: "name", header: "Name", cell: (s) => s.displayName, sort: (s) => s.displayName.toLowerCase() },
-              { id: "email", header: "Email", cell: (s) => <span className="break-all">{s.email || "not available"}</span>, sort: (s) => s.email.toLowerCase() },
-              { id: "roles", header: "Roles", cell: (s) => s.roles.map((r) => ROLE_NAMES[r]).join(", ") || "none", sort: (s) => s.roles.join(",") },
-              { id: "access", header: "Has access to", cell: (s) => accessOf(s.roles).join(", ") || "nothing yet" },
-              { id: "depts", header: "Departments", cell: (s) => departmentsOf(s.roles, s.departments).map((d) => shortName(d)).join(", ") || "none" },
+              { id: "name", header: "Name and email", sort: (s) => s.displayName.toLowerCase(), cell: (s) => (
+                <span className="block min-w-44">{s.displayName}<span className="block text-xs font-normal text-muted">{s.email || "Email not available"}</span></span>) },
+              { id: "roles", header: "Roles", cell: (s) => <Chips items={s.roles.map((r) => ROLE_NAMES[r])} />, sort: (s) => s.roles.join(",") },
+              { id: "access", header: "Has access to", cell: (s) => <Chips items={accessOf(s.roles)} empty="nothing yet" /> },
+              { id: "depts", header: "Departments", cell: (s) => <Chips items={departmentsOf(s.roles, s.departments).map((d) => shortName(d))} /> },
               { id: "state", header: "Status", sort: (s) => (s.disabled ? 2 : s.openApprovalId ? 1 : 0), cell: (s) => (
                 <span className="flex flex-wrap gap-1">
                   {s.disabled ? <Badge tone="warn">Disabled</Badge> : <Badge tone="ok">Active</Badge>}
@@ -197,17 +198,37 @@ export function StaffPage() {
                 </span>) },
             ]}
             detail={(s) => (
-                <Card className="space-y-3" aria-label={`Staff ${s.displayName}`}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold">{s.displayName}</h3><span className="text-xs text-muted">{s.email}</span>
-                    {s.disabled ? <Badge tone="warn">Disabled</Badge> : null}
-                    {!s.mfaEnrolled ? <Badge tone="warn">MFA not set up</Badge> : null}
-                    {s.openApprovalId ? <Badge>Change waiting for a second Super Admin</Badge> : null}
-                  </div>
-                  <p className="text-sm">Email: {s.email || "not available"}</p>
-                  <p className="text-sm">Roles: {s.roles.map((r) => `${r} (${ROLE_NAMES[r]})`).join(", ") || "none"}</p>
-                  <p className="text-sm">Has access to: {accessOf(s.roles).join(", ") || "nothing yet"}</p>
-                  <p className="text-sm">Departments: {departmentsOf(s.roles, s.departments).map((d) => `${d}. ${shortName(d)}`).join(", ") || "none"}</p>
+                <section className="space-y-4" aria-label={`Staff ${s.displayName}`}>
+                  <Section title="Account">
+                    <dl className="grid grid-cols-[6rem_1fr] gap-y-2">
+                      <dt className="text-muted">Email</dt><dd className="break-all">{s.email || "Not available"}</dd>
+                      <dt className="text-muted">Status</dt>
+                      <dd className="flex flex-wrap gap-1">
+                        {s.disabled ? <Badge tone="warn">Disabled</Badge> : <Badge tone="ok">Active</Badge>}
+                        {!s.mfaEnrolled ? <Badge tone="warn">MFA not set up</Badge> : null}
+                        {s.openApprovalId ? <Badge>Change waiting for a second Super Admin</Badge> : null}
+                      </dd>
+                    </dl>
+                  </Section>
+                  <Section title="Roles and access" count={s.roles.length}>
+                    {s.roles.length === 0 ? <p className="text-muted">No role yet.</p> : (
+                      <ul className="divide-y divide-line">
+                        {s.roles.map((r) => (
+                          <li key={r} className="py-2 first:pt-0 last:pb-0">
+                            <div className="flex items-center justify-between gap-2"><span className="font-medium">{ROLE_NAMES[r]}</span><Badge>{r}</Badge></div>
+                            <p className="mt-0.5 text-xs text-muted">{accessOfRole(r).join(" · ")}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Section>
+                  <Section title="Departments" count={departmentsOf(s.roles, s.departments).length}>
+                    {departmentsOf(s.roles, s.departments).length === 0 ? <p className="text-muted">None.</p> : (
+                      <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
+                        {departmentsOf(s.roles, s.departments).map((d) => <li key={d}>{d}. {shortName(d)}</li>)}
+                      </ul>
+                    )}
+                  </Section>
                   {!s.disabled && !s.openApprovalId ? (
                     <div className="flex gap-2">
                       <Button variant="secondary" aria-label={`Change roles of ${s.displayName}`} onClick={() => { setEdit({ id: s.id, kind: "roles" }); setRoles([...s.roles]); setDepts([...s.departments]); }}>Change roles</Button>
@@ -242,7 +263,7 @@ export function StaffPage() {
                         onConfirm={(code, note) => { void act.run(() => api.staff.proposeDisable(user, s.id, code, note), "Proposed. A different Super Admin must approve it.").then((ok) => ok && setEdit(null)); }} />
                     </div>
                   ) : null}
-                </Card>
+                </section>
             )} />
         )}
       </Load>

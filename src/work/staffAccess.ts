@@ -30,3 +30,6 @@ export const accessOf = (roles: readonly Role[]): string[] => [...new Set(roles.
 /** Assigned departments plus the ones the roles bring with them. */
 export const departmentsOf = (roles: readonly Role[], assigned: readonly number[]): number[] =>
   [...new Set([...assigned, ...roles.flatMap((r) => HOME_DEPARTMENT[r] ?? [])])].sort((a, b) => a - b);
+
+/** The access of one role, for the side panel's role-by-role list. */
+export const accessOfRole = (role: Role): string[] => ACCESS[role] ?? [];

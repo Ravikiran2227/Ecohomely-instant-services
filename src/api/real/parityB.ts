@@ -258,12 +258,12 @@ export function createRealParityB(http: Http, identity: () => RealIdentity | nul
       }));
       return { passwordEmail: r.password_email };
     },
-    async list(_u: StaffUser): Promise<StaffMember[]> {
+    async list(u: StaffUser): Promise<StaffMember[]> {
       const [members, pending] = await Promise.all([
         http.get("/operations/staff-admin/members", { limit: 100 }).then((x) => parse(Members, x).items), accessList("pending"),
       ]);
       return members.map((m) => ({
-        id: m.staff_id, email: m.email ?? "", displayName: m.display_name, roles: consoleRoles(m.roles), departments: m.departments.map((d) => deptNo(d.department)).filter(Number.isFinite),
+        id: m.staff_id, email: m.email ?? (m.staff_id === u.id ? u.email : ""), displayName: m.display_name, roles: consoleRoles(m.roles), departments: m.departments.map((d) => deptNo(d.department)).filter(Number.isFinite),
         disabled: !m.active,
         mfaEnrolled: true, // not on 05 (Firebase staff realm): not reported, shown as enrolled so no false warning appears
         openApprovalId: pending.find((p) => p.staff_id === m.staff_id)?.id ?? null,
