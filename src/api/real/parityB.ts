@@ -129,7 +129,7 @@ const announcementApproval = (a: AnnouncementItem, v: StaffUser) => approvalOf({
 
 // ----------------------------------------------------------------------------------------------- PM-03 staff admin
 const MemberRow = z.object({
-  staff_id: z.string(), display_name: z.string(), active: z.boolean(), realm: z.string().optional(), roles: z.array(z.string()),
+  staff_id: z.string(), display_name: z.string(), email: opt(z.string()), active: z.boolean(), realm: z.string().optional(), roles: z.array(z.string()),
   departments: z.array(z.object({ department: z.string(), is_head: z.boolean() })), last_seen_at: opt(z.string()), online: z.boolean().optional(),
 });
 const Members = z.object({ items: z.array(MemberRow) });
@@ -263,7 +263,7 @@ export function createRealParityB(http: Http, identity: () => RealIdentity | nul
         http.get("/operations/staff-admin/members", { limit: 100 }).then((x) => parse(Members, x).items), accessList("pending"),
       ]);
       return members.map((m) => ({
-        id: m.staff_id, email: "", displayName: m.display_name, roles: consoleRoles(m.roles), departments: m.departments.map((d) => deptNo(d.department)).filter(Number.isFinite),
+        id: m.staff_id, email: m.email ?? "", displayName: m.display_name, roles: consoleRoles(m.roles), departments: m.departments.map((d) => deptNo(d.department)).filter(Number.isFinite),
         disabled: !m.active,
         mfaEnrolled: true, // not on 05 (Firebase staff realm): not reported, shown as enrolled so no false warning appears
         openApprovalId: pending.find((p) => p.staff_id === m.staff_id)?.id ?? null,

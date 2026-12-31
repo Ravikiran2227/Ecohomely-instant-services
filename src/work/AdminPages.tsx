@@ -4,6 +4,7 @@ import { ROLES, ROLE_NAMES, type Role } from "@/auth/matrix";
 import { can } from "@/auth/permissions";
 import type { ApprovalKind, ApprovalStatus, CommandCenterData } from "@/api/work";
 import { RecordTable } from "./ListKit";
+import { accessOf, departmentsOf } from "./staffAccess";
 import { DEPARTMENTS, isLive } from "@/departments/registry";
 import { shortName } from "@/departments/labels";
 import { usePolled, formatDateTime } from "@/instant/hooks";
@@ -181,11 +182,13 @@ export function StaffPage() {
       <Load p={p}>
         {(staff) => (
           <RecordTable label="Staff" rows={staff} getId={(s) => s.id} title={(s) => s.displayName} subtitle="Staff member" notice={act.banner} empty="No staff to show."
-            search={(s) => `${s.displayName} ${s.email} ${s.roles.map((r) => `${r} ${ROLE_NAMES[r]}`).join(" ")} ${s.departments.map((d) => shortName(d)).join(" ")}`}
+            search={(s) => `${s.displayName} ${s.email} ${s.roles.map((r) => `${r} ${ROLE_NAMES[r]}`).join(" ")} ${departmentsOf(s.roles, s.departments).map((d) => shortName(d)).join(" ")} ${accessOf(s.roles).join(" ")}`}
             columns={[
-              { id: "name", header: "Name", cell: (s) => <>{s.displayName}<span className="block text-xs font-normal text-muted">{s.email}</span></>, sort: (s) => s.displayName.toLowerCase() },
-              { id: "roles", header: "Roles", cell: (s) => <span title={s.roles.map((r) => ROLE_NAMES[r]).join(", ")}>{s.roles.join(", ")}</span>, sort: (s) => s.roles.join(",") },
-              { id: "depts", header: "Departments", cell: (s) => s.departments.map((d) => shortName(d)).join(", ") || "none" },
+              { id: "name", header: "Name", cell: (s) => s.displayName, sort: (s) => s.displayName.toLowerCase() },
+              { id: "email", header: "Email", cell: (s) => <span className="break-all">{s.email || "not available"}</span>, sort: (s) => s.email.toLowerCase() },
+              { id: "roles", header: "Roles", cell: (s) => s.roles.map((r) => ROLE_NAMES[r]).join(", ") || "none", sort: (s) => s.roles.join(",") },
+              { id: "access", header: "Has access to", cell: (s) => accessOf(s.roles).join(", ") || "nothing yet" },
+              { id: "depts", header: "Departments", cell: (s) => departmentsOf(s.roles, s.departments).map((d) => shortName(d)).join(", ") || "none" },
               { id: "state", header: "Status", sort: (s) => (s.disabled ? 2 : s.openApprovalId ? 1 : 0), cell: (s) => (
                 <span className="flex flex-wrap gap-1">
                   {s.disabled ? <Badge tone="warn">Disabled</Badge> : <Badge tone="ok">Active</Badge>}
@@ -201,7 +204,10 @@ export function StaffPage() {
                     {!s.mfaEnrolled ? <Badge tone="warn">MFA not set up</Badge> : null}
                     {s.openApprovalId ? <Badge>Change waiting for a second Super Admin</Badge> : null}
                   </div>
-                  <p className="text-sm">Roles: {s.roles.map((r) => `${r} (${ROLE_NAMES[r]})`).join(", ")} · Departments: {s.departments.map((d) => `${d}. ${shortName(d)}`).join(", ") || "none"}</p>
+                  <p className="text-sm">Email: {s.email || "not available"}</p>
+                  <p className="text-sm">Roles: {s.roles.map((r) => `${r} (${ROLE_NAMES[r]})`).join(", ") || "none"}</p>
+                  <p className="text-sm">Has access to: {accessOf(s.roles).join(", ") || "nothing yet"}</p>
+                  <p className="text-sm">Departments: {departmentsOf(s.roles, s.departments).map((d) => `${d}. ${shortName(d)}`).join(", ") || "none"}</p>
                   {!s.disabled && !s.openApprovalId ? (
                     <div className="flex gap-2">
                       <Button variant="secondary" aria-label={`Change roles of ${s.displayName}`} onClick={() => { setEdit({ id: s.id, kind: "roles" }); setRoles([...s.roles]); setDepts([...s.departments]); }}>Change roles</Button>
