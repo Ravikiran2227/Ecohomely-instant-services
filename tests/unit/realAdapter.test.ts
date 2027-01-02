@@ -378,10 +378,11 @@ describe("B-E: real identity (E-27), jobs, payments, assign (E-93), audit (E-126
     ]) expect(f).toThrow(/NOT YET/);
     expect(s.calls.length).toBe(before);
   });
-  it("validate goes to the real validate command; the queue lists real and synthetic items", async () => {
+  it("validate goes to the real validate command; the queue lists real requests only", async () => {
     const { api, s } = await signedIn();
     const q = await api.instant.validationQueue(OPS_LEAD());
-    expect(q.map((i) => i.jobId)).toEqual(expect.arrayContaining(["job-bbb", "IJ-2045"]));
+    expect(q.map((i) => i.jobId)).toContain("job-bbb");
+    expect(q.filter((i) => i.jobId.startsWith("IJ-"))).toEqual([]);
     await api.instant.validateJob(OPS_LEAD(), "job-bbb");
     expect(s.calls.at(-1)).toMatchObject({ method: "POST", url: `${BASE}/dev/operations/jobs/job-bbb/validate` });
   });

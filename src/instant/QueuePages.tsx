@@ -104,16 +104,22 @@ export function ValidationQueuePage() {
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const now = useNow(5000);
+  const [busy, setBusy] = useState(false); // one command at a time: a second click would be refused by the server
 
   async function run(jobId: string, fn: () => Promise<void>, done: string) {
     setNotice(null);
+    setBusy(true);
     try {
       await fn();
       setNotice(done);
       setRejecting(null);
       retry();
     } catch (e) {
-      setNotice(`${jobId}: ${errMsg(e)}${validationWhy(e)}`);
+      const moved = /not awaiting validation/i.test(errMsg(e)); // validated or cancelled since this list was read
+      setNotice(moved ? `${jobId} was already validated or has closed. Open the job to assign a partner.` : `${jobId}: ${errMsg(e)}${validationWhy(e)}`);
+      if (moved) retry();
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -143,8 +149,8 @@ export function ValidationQueuePage() {
                 ) : null}
                 {!i.advancePaid ? <p className="text-sm text-warn">The 50% advance is not paid, so this job cannot be dispatched.</p> : null}
                 <div className="flex flex-wrap gap-2">
-                  {i.state === "to_validate" ? <Button onClick={() => void run(i.jobId, () => instant.validateJob(user, i.jobId), `${i.jobId} validated.`)}>Validate</Button> : null}
-                  {i.state === "to_release" ? <Button disabled={notInWindow(i) || !i.advancePaid} onClick={() => void run(i.jobId, () => instant.releaseJob(user, i.jobId), `${i.jobId} released to dispatch.`)}>Release to dispatch</Button> : null}
+                  {i.state === "to_validate" ? <Button disabled={busy} onClick={() => void run(i.jobId, () => instant.validateJob(user, i.jobId), `${i.jobId} validated.`)}>Validate</Button> : null}
+                  {i.state === "to_release" ? <Button disabled={busy || notInWindow(i) || !i.advancePaid} onClick={() => void run(i.jobId, () => instant.releaseJob(user, i.jobId), `${i.jobId} released to dispatch.`)}>Release to dispatch</Button> : null}
                   <Button variant="secondary" onClick={() => setRejecting(rejecting === i.jobId ? null : i.jobId)}>Reject</Button>
                 </div>
                 {rejecting === i.jobId ? (

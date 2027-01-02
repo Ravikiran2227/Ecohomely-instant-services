@@ -103,7 +103,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
       pincodes: () => real.pincodes(),
       listJobs: async () => withSos(await jobs.listJobs()),
       getJob: byId(m.getJob, async (_u, id) => (await withSos([await jobs.getJob(id)]))[0] as Awaited<ReturnType<typeof m.getJob>>),
-      validationQueue: async (u) => [...(await jobs.validationQueue()), ...(await m.validationQueue(u))],
+      validationQueue: () => jobs.validationQueue(), // real requests only: sample jobs here look like real ones
       // E-140 (READY local): real scheduled bookings only; the mock has no part in this list (it would show synthetic ones as real).
       scheduledJobs: (_u, filter) => jobs.scheduledJobs(filter),
       validateJob: byId(m.validateJob, (_u, id) => jobs.validateJob(id)),
