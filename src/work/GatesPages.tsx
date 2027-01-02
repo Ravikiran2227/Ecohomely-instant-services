@@ -3,6 +3,7 @@ import { REGULAR_PARTNERS_PER_PAGE } from "@/api/work";
 import { usePolled } from "@/instant/hooks";
 import { ReasonForm } from "@/instant/components";
 import { Badge, Button, Card, Input, PageHeader } from "@/ui/primitives";
+import { StateError, StateLoading } from "@/ui/states";
 import { ApprovalList, Field, Load, selectClass, useAction, useApi } from "./common";
 import { GateStrip } from "./PartnerPages";
 
@@ -11,7 +12,8 @@ export function RegularApprovalPage() {
   const { user, api } = useApi();
   const [page, setPage] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
-  const list = usePolled(() => api.gates.regularPartners(user, page * REGULAR_PARTNERS_PER_PAGE), null, page);
+  // The reply remembers which page it is for, so one page's partners are never shown under another page's number.
+  const list = usePolled(async () => ({ page, ...(await api.gates.regularPartners(user, page * REGULAR_PARTNERS_PER_PAGE)) }), null, page);
   const act = useAction(list.reload);
   const [uid, setUid] = useState("");
   const [ref, setRef] = useState("");
@@ -22,9 +24,11 @@ export function RegularApprovalPage() {
       <PageHeader title="Regular partner approval" subtitle="Approve a Regular partner for Instant (gate 1). Check the Regular record first." />
       {act.banner}
       <Load p={list}>
-        {({ items, total }) => (
+        {({ page: shown, items, total }) => (
           <Card className="space-y-3">
-            {items.length === 0 ? <p className="text-sm text-muted">No Regular partners on this page.</p> : (
+            {shown !== page ? (
+              list.error ? <StateError {...list.error} onRetry={list.reload} /> : <StateLoading slow="none" />
+            ) : items.length === 0 ? <p className="text-sm text-muted">No Regular partners on this page.</p> : (
               <ul className="divide-y divide-line">
                 {items.map((p) => (
                   <li key={p.uid} className="space-y-2 py-3">
