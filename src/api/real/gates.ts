@@ -7,7 +7,7 @@
  * Document images are not opened here (E-41 file read is a separate, logged call).
  */
 import { z } from "zod";
-import type { BankDetails, OpenedDocument, PartnerApplication, Withdrawal, JobMessage } from "../work";
+import type { BankDetails, OpenedDocument, PartnerApplication, RegularPartnerPage, Withdrawal, JobMessage } from "../work";
 import { ApiError, TransportError } from "../errors";
 import type { Http } from "./http";
 
@@ -59,6 +59,11 @@ export function applicationView(a: A): PartnerApplication {
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 /** Same life as the mock's signed link. */
 const DOC_TTL_MS = 5 * 60 * 1000;
+
+const RegularPage = z.object({
+  items: z.array(z.object({ uid: z.string(), name: z.string().nullable(), phone_masked: z.string().nullable(), approved: z.boolean() })),
+  total: z.number().int(),
+});
 
 export function createRealGates(http: Http) {
   const one = async (id: string) => applicationView(parse(App, await http.get(`/operations/worker-applications/${encodeURIComponent(id)}`)));
@@ -137,6 +142,11 @@ export function createRealGates(http: Http) {
     async withdrawalAction(id: string, action: "approve" | "reject" | "paid", text: string): Promise<void> {
       const body = action === "paid" ? { bank_reference: text } : action === "reject" ? { reason: text } : {};
       await http.post(`/operations/withdrawals/${encodeURIComponent(id)}/${action}`, body);
+    },
+    /** Gate 1 list. 503 when the server's Regular partner list is off. */
+    async regularPartners(offset: number): Promise<RegularPartnerPage> {
+      const r = RegularPage.parse(await http.get("/operations/regular-partners", { limit: 10, offset }));
+      return { total: r.total, items: r.items.map((p) => ({ uid: p.uid, name: p.name, phoneMasked: p.phone_masked, approved: p.approved })) };
     },
     /** E-01: gate 1. Repeating the same link changes nothing; a different one is a 409. */
     async linkRegularApproval(uid: string, approvalRef: string, reasonCode: string): Promise<void> {

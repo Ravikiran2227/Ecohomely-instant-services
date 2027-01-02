@@ -181,7 +181,13 @@ export type PartnerApplication = {
  * is drawn on canvases from its bytes. Both live in memory only and end with `expiresAt`; there is no download and nothing is stored.
  */
 export type OpenedDocument = { expiresAt: number; text: string; file?: { kind: "image"; url: string; name: string } | { kind: "pdf"; bytes: ArrayBuffer; name: string } };
+/** Gate 1 list: a Regular partner, as the server reads them from the Regular app. The phone arrives masked. */
+export type RegularPartner = { uid: string; name: string | null; phoneMasked: string | null; approved: boolean };
+export type RegularPartnerPage = { items: RegularPartner[]; total: number };
+export const REGULAR_PARTNERS_PER_PAGE = 10;
+
 export interface GatesApi {
+  regularPartners(user: StaffUser, offset: number): Promise<RegularPartnerPage>;
   applications(user: StaffUser): Promise<PartnerApplication[]>;
   startReview(user: StaffUser, appId: string): Promise<PartnerApplication>;
   decideDocument(user: StaffUser, appId: string, doc: DocType, decision: "verified" | "rejected", reasonCode: string): Promise<PartnerApplication>;

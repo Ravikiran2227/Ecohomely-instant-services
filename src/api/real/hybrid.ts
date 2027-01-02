@@ -268,6 +268,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
         return (await rg.applications()).find((a) => a.id === id) ?? app;
       },
       linkRegularApproval: (_u, uid, ref, code) => rg.linkRegularApproval(uid, ref, code), // E-01, real partners only
+      regularPartners: (_u, offset) => rg.regularPartners(offset),
       assignTraining: (u, id) => (isMockApp(id) ? g.assignTraining(u, id) : rg.assignTraining(id)),                                  // E-12
       recordAssessment: (u, id, r, s, c) => (isMockApp(id) ? g.recordAssessment(u, id, r, s, c) : rg.recordAssessment(id, r, s, c || undefined)), // E-14
       openDocument: (u, id, d) => (isMockApp(id) ? g.openDocument(u, id, d) : rg.openDocument(id, d)), // E-41

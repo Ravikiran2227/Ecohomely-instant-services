@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { REGULAR_PARTNERS_PER_PAGE } from "@/api/work";
 import { usePolled } from "@/instant/hooks";
 import { ReasonForm } from "@/instant/components";
 import { Badge, Button, Card, Input, PageHeader } from "@/ui/primitives";
@@ -8,22 +9,61 @@ import { GateStrip } from "./PartnerPages";
 /** E-01 (gate 1): a Regular partner must be linked here before they can apply for Instant. */
 export function RegularApprovalPage() {
   const { user, api } = useApi();
-  const act = useAction(() => {});
+  const [page, setPage] = useState(0);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const list = usePolled(() => api.gates.regularPartners(user, page * REGULAR_PARTNERS_PER_PAGE), null, page);
+  const act = useAction(list.reload);
   const [uid, setUid] = useState("");
   const [ref, setRef] = useState("");
   const ready = /^\S{1,128}$/.test(uid.trim()) && ref.trim().length > 0;
+  const approve = (partner: string, reference: string, code: string) => act.run(() => api.gates.linkRegularApproval(user, partner, reference, code), "Partner approved.");
   return (
     <div className="space-y-4">
-      <PageHeader title="Regular partner approval" subtitle="Link an approved Regular partner to their sign-in (gate 1). Check the Regular record first; a sign-in can be linked to one approval only." />
+      <PageHeader title="Regular partner approval" subtitle="Approve a Regular partner for Instant (gate 1). Check the Regular record first." />
       {act.banner}
-      <Card className="space-y-3">
-        <Field label="Partner sign-in ID">{(id) => <Input id={id} value={uid} maxLength={128} onChange={(e) => setUid(e.target.value)} />}</Field>
-        <Field label="Regular partner reference">{(id) => <Input id={id} value={ref} maxLength={128} onChange={(e) => setRef(e.target.value)} />}</Field>
-        {ready ? (
-          <ReasonForm kind="regular_approval" confirmLabel="Link approval" busy={act.busy}
-            onConfirm={(code) => { void act.run(() => api.gates.linkRegularApproval(user, uid.trim(), ref.trim(), code), "Regular approval linked.").then((ok) => { if (ok) { setUid(""); setRef(""); } }); }} />
-        ) : <p className="text-sm text-muted">Enter both values to continue.</p>}
-      </Card>
+      <Load p={list}>
+        {({ items, total }) => (
+          <Card className="space-y-3">
+            {items.length === 0 ? <p className="text-sm text-muted">No Regular partners on this page.</p> : (
+              <ul className="divide-y divide-line">
+                {items.map((p) => (
+                  <li key={p.uid} className="space-y-2 py-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold">{p.name ?? "Name not provided"}</p>
+                        <p className="truncate text-xs text-muted">{p.phoneMasked ?? "Phone not provided"} · {p.uid}</p>
+                      </div>
+                      {p.approved ? <Badge tone="ok">Approved</Badge> : (
+                        <Button variant="secondary" aria-label={`Approve ${p.name ?? p.uid}`} onClick={() => setChosen(chosen === p.uid ? null : p.uid)}>Approve</Button>
+                      )}
+                    </div>
+                    {chosen === p.uid && !p.approved ? (
+                      <ReasonForm kind="regular_approval" confirmLabel="Confirm approval" busy={act.busy}
+                        onConfirm={(code) => { void approve(p.uid, `servicemen/${p.uid}`, code).then((ok) => { if (ok) setChosen(null); }); }} />
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <Button variant="secondary" disabled={page === 0} onClick={() => { setChosen(null); setPage(page - 1); }}>Previous</Button>
+              <span className="text-muted">Page {page + 1} of {Math.max(1, Math.ceil(total / REGULAR_PARTNERS_PER_PAGE))} · {total} partners</span>
+              <Button variant="secondary" disabled={(page + 1) * REGULAR_PARTNERS_PER_PAGE >= total} onClick={() => { setChosen(null); setPage(page + 1); }}>Next</Button>
+            </div>
+          </Card>
+        )}
+      </Load>
+      <details>
+        <summary className="cursor-pointer text-sm text-muted">Approve by sign-in ID instead</summary>
+        <Card className="mt-2 space-y-3">
+          <Field label="Partner sign-in ID">{(id) => <Input id={id} value={uid} maxLength={128} onChange={(e) => setUid(e.target.value)} />}</Field>
+          <Field label="Regular partner reference">{(id) => <Input id={id} value={ref} maxLength={128} onChange={(e) => setRef(e.target.value)} />}</Field>
+          {ready ? (
+            <ReasonForm kind="regular_approval" confirmLabel="Link approval" busy={act.busy}
+              onConfirm={(code) => { void approve(uid.trim(), ref.trim(), code).then((ok) => { if (ok) { setUid(""); setRef(""); } }); }} />
+          ) : <p className="text-sm text-muted">Enter both values to continue.</p>}
+        </Card>
+      </details>
     </div>
   );
 }

@@ -34,6 +34,7 @@ const label = (id: string) => `Partner ${id} (name masked)`;
 
 export function createGatesMock(sh: Shared): GatesApi {
   const now = sh.now;
+  const linked = new Set<string>(); // synthetic Regular partners approved in this session
   const t0 = now();
   const docs = (...s: ("submitted" | "verified" | "rejected")[]): PartnerApplication["documents"] =>
     DOC_TYPES.map((type, i) => ({ type, status: s[i] ?? "submitted", reasonCode: null }));
@@ -157,9 +158,14 @@ export function createGatesMock(sh: Shared): GatesApi {
     async withdrawals() { return []; },
     async withdrawalBankDetails() { throw new ForbiddenError("read bank details without a server"); },
     async withdrawalAction() { throw new ForbiddenError("decide a withdrawal without a server"); },
+    async regularPartners(_u, offset) {
+      const all = Array.from({ length: 12 }, (_, i) => ({ uid: `SYN-RP-${i + 1}`, name: `Synthetic Partner ${i + 1}`, phoneMasked: "XXXXXX0000", approved: linked.has(`SYN-RP-${i + 1}`) }));
+      return { items: all.slice(offset, offset + 10), total: all.length };
+    },
     async linkRegularApproval(u, uid, approvalRef, code) {
       if (!u.roles.includes("PM") && !(u.roles.includes("DH") && u.headOf.includes(2))) throw new ForbiddenError("link a Regular approval (Partner Manager, or the head of department 2)");
       needReason("regular_approval", code);
+      linked.add(uid);
       sh.log(u, "regular_approval_linked", `${uid} ${approvalRef}`);
     },
     async recordAssessment(u, id, result, score, code) {

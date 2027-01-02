@@ -32,7 +32,7 @@ const RealPayment = z.object({
   status: z.string(), captured_at: z.string().nullable(), created_at: z.string(),
 });
 const PaymentList = z.object({ items: z.array(RealPayment), total: z.number() });
-const Workers = z.object({ items: z.array(z.object({ id: z.string(), active: z.boolean(), availability_status: z.string() })), total: z.number() });
+const Workers = z.object({ items: z.array(z.object({ id: z.string(), name: z.string().nullable().optional(), active: z.boolean(), availability_status: z.string().nullable() })), total: z.number() });
 /** E-140 `GET /operations/scheduled-jobs` (READY local). No customer data; the times come from the server settings. */
 const RealScheduled = z.object({
   job_id: z.string(), reference: z.string(), status: JobStatusSchema, service_category: z.string(), package_name: z.string().nullable().optional(),
@@ -50,14 +50,15 @@ const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
 };
 /** The pincode is not a field of the job read; the territory code of a dispatched job is `T-<pincode>`. */
 const pincodeOf = (j: RJ) => /^T-(\d{6})$/.exec(j.territory_id ?? "")?.[1] ?? "not provided";
-const workerLabel = (id: string) => `Partner ${id} (name masked)`;
+/** Owner request (2 Jan 2027): staff see the partner's name; the id stays beside it. Customers stay masked. */
+const workerLabel = (id: string, name?: string | null) => (name ? `${name} (${id})` : `Partner ${id}`);
 export const isRealJobId = (id: string) => id.startsWith("job-");
 
-export function summaryOf(j: RJ): JobSummary {
+export function summaryOf(j: RJ, names: ReadonlyMap<string, string> = new Map()): JobSummary {
   return JobSummarySchema.parse({
     id: j.id, status: j.status, serviceName: j.package_name || j.service_category, pincode: pincodeOf(j), area: j.area, zone: "not provided",
     createdAt: ms(j.created_at) ?? 0, releasedAt: null, scheduledFor: ms(j.scheduled_at), customerLabel: "Customer (name masked)",
-    partnerId: j.assigned_worker_id ?? null, partnerLabel: j.assigned_worker_id ? workerLabel(j.assigned_worker_id) : null,
+    partnerId: j.assigned_worker_id ?? null, partnerLabel: j.assigned_worker_id ? workerLabel(j.assigned_worker_id, names.get(j.assigned_worker_id)) : null,
     advancePaid: j.status !== "payment_pending", activeSosId: null, position: null,
   });
 }
@@ -68,6 +69,9 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
   const read = staffRealm ? staff : ops;
   const base = staffRealm ? "/operations" : "/dev/operations";
   const list = async () => parse(JobList, await read.get(`${base}/jobs`, { limit: 100 })).items;
+  const workers = async () => parse(Workers, await read.get(`${base}/workers`, { limit: 100 })).items;
+  /** Names are a convenience: a person who may not read workers still sees the jobs, with partner ids. */
+  const partnerNames = async () => new Map((await workers().catch(() => [])).flatMap((w) => (w.name ? [[w.id, w.name] as const] : [])));
   const scheduledPage = async (q: Record<string, string | number | undefined>): Promise<ScheduledJobPage> => {
     const r = parse(ScheduledList, await staff.get("/operations/scheduled-jobs", q));
     return {
@@ -82,11 +86,13 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
 
   return {
     async listJobs(): Promise<JobSummary[]> {
-      return (await list()).map(summaryOf);
+      const [jobs, names] = await Promise.all([list(), partnerNames()]);
+      return jobs.map((j) => summaryOf(j, names));
     },
     async getJob(id: string): Promise<JobDetail> {
       const job = `${base}/jobs/${encodeURIComponent(id)}`;
-      const [j, ev, pay] = await Promise.all([ // together, not one after another: each call is a round trip to the server
+      const [names, j, ev, pay] = await Promise.all([ // together, not one after another: each call is a round trip to the server
+        partnerNames(),
         read.get(job).then((r) => parse(RealJob, r)),
         read.get(`${job}/events`).then((r) => parse(Events, r).items),
         read.get(`${job}/payment`).then((p) => parse(RealPayment, p)).catch(() => null),
@@ -94,7 +100,7 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
       const advancePaid = j.status !== "payment_pending";
       const amount = pay?.amount_minor ?? 0;
       return JobDetailSchema.parse({
-        ...summaryOf(j),
+        ...summaryOf(j, names),
         events: ev.map((e) => ({ status: e.to_status, at: ms(e.created_at) ?? 0, actor: e.actor_id ?? e.actor_type })),
         offers: [],
         payment: {
@@ -127,8 +133,7 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
       await read.post(`${base}/jobs/${encodeURIComponent(id)}/validate`, {});
     },
     async availablePartners(): Promise<AvailablePartner[]> {
-      const w = parse(Workers, await read.get(`${base}/workers`, { limit: 100 })).items;
-      return w.filter((x) => x.active).map((x) => ({ id: x.id, label: `${workerLabel(x.id)}, distance not provided`, distanceKm: 0, pincode: "not provided" }));
+      return (await workers()).filter((x) => x.active).map((x) => ({ id: x.id, label: `${workerLabel(x.id, x.name)}, distance not provided`, distanceKm: 0, pincode: "not provided" }));
     },
     /** E-93: IO (or DH as head of D4). The partner still has to accept. The server keeps no undo, so none is offered. */
     async assignDirectly(id: string, workerId: string, reasonCode: string, note?: string): Promise<{ undoToken: string; undoExpiresAt: number }> {

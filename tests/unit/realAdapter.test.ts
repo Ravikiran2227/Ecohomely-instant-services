@@ -352,7 +352,7 @@ describe("B-E: real identity (E-27), jobs, payments, assign (E-93), audit (E-126
     const { api, s } = await signedIn();
     const workers = await api.instant.availablePartners(OPS_LEAD(), "job-aaa");
     expect(workers.map((w) => w.id)).toEqual(["w-1001"]); // inactive ones left out
-    expect(JSON.stringify(workers)).not.toContain("Real Worker Name");
+    expect(workers[0]?.label).toBe("Real Worker Name (w-1001), distance not provided"); // owner request: staff see partner names
     const r = await api.instant.assignDirectly(OPS_LEAD(), "job-aaa", "w-1001", "partner_far", "closest");
     expect(r.undoToken).toBe(""); // the server keeps no undo
     const call = s.calls.at(-1);
