@@ -28,7 +28,7 @@ export function QualityPage() {
                 <Card className="space-y-3" aria-label={`Quality review for ${i.jobId}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-semibold">{i.jobId}: {i.serviceName}</h2>
-                    <Badge>{i.area}, {i.pincode}</Badge>
+                    <Badge>{[i.area, i.pincode].filter(Boolean).join(", ")}</Badge>
                     <Badge tone={i.checklist.done === i.checklist.total ? "ok" : "warn"}>Checklist {i.checklist.done} of {i.checklist.total}</Badge>
                     <Badge>{i.photoCount} photos</Badge>
                   </div>
@@ -50,7 +50,7 @@ export function QualityPage() {
                         onConfirm={(code, note) => {
                           void act.run(async () => {
                             const r = await api.quality.review(user, i.jobId, form.result, code, note);
-                            setDone(r.followUpJobId ? `Job ${r.jobId} needs a re-clean. Free follow-up job ${r.followUpJobId} was created and goes to dispatch.` : `Job ${r.jobId} passed and is completed.${r.ledgerEntryId ? ` Fixed fee credited once (${r.ledgerEntryId}).` : " The fee was already credited."}`);
+                            setDone(r.followUpJobId ? `Job ${r.jobId} needs a re-clean. Free follow-up job ${r.followUpJobId} was created and goes to dispatch.` : form.result === "fail_reclean" ? `Job ${r.jobId} needs a re-clean.` : `Job ${r.jobId} passed and is completed.${r.ledgerEntryId ? ` Fixed fee credited once (${r.ledgerEntryId}).` : ""}`);
                           }, "Decision recorded.").then((ok) => ok && setForm(null));
                         }} />
                     </div>

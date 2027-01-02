@@ -21,6 +21,7 @@ import { createRealJobs, isRealJobId } from "./jobs";
 import { createRealReports } from "./reportReads";
 import { createRealStaffReads } from "./staffReads";
 import { createRealStaffTools, isSyntheticId } from "./staffTools";
+import { createRealQuality } from "./quality";
 import { createRealQueues } from "./queues";
 import { createRealWorkspace } from "./workspace";
 import { createRealSocial } from "./social";
@@ -139,6 +140,7 @@ export function createHybridApi(mock: ApiClient, opts: HttpOptions): ApiClient {
       payoutHolds: async () => (await sup.holds.list()).map(holdView),
       proposePayoutHold: (u, workerId, reason, note) => sup.holds.propose(u, workerId, reason, note),
     },
+    quality: createRealQuality(http),                                               // live review queue and decision
     audit: { ...mock.audit, query: audit.query, byRecord: (u, t, id, q) => (isSyntheticId(id) ? mock.audit.byRecord(u, t, id, q) : audit.byRecord(u, t, id, q)) }, // C1 B4: real ids to 05
     // E-125: real tickets (ids "tk-...") first, then the synthetic ones. Creating a ticket stays on the synthetic customers of Customer 360.
     support: {
