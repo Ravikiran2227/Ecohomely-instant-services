@@ -14,18 +14,25 @@ export function usePolled<T>(load: () => Promise<T>, intervalMs: number | null, 
   useEffect(() => {
     loadRef.current = load;
   });
+  const busy = useRef(false);
   useEffect(() => {
     let current = true;
+    busy.current = true;
     loadRef.current().then(
       (d) => {
         if (!current) return;
+        busy.current = false;
         setData(d);
         setError(null);
       },
-      (e: unknown) => current && setError({
-        message: errMsg(e), requestId: (e instanceof TransportError ? e.requestId : null) ?? `req-${Date.now().toString(36)}`,
-        ...(e instanceof ApiError ? { code: e.code, reason: e.reason } : {}),
-      }),
+      (e: unknown) => {
+        if (!current) return;
+        busy.current = false;
+        setError({
+          message: errMsg(e), requestId: (e instanceof TransportError ? e.requestId : null) ?? `req-${Date.now().toString(36)}`,
+          ...(e instanceof ApiError ? { code: e.code, reason: e.reason } : {}),
+        });
+      },
     );
     return () => {
       current = false;
@@ -33,7 +40,8 @@ export function usePolled<T>(load: () => Promise<T>, intervalMs: number | null, 
   }, [tick, resetKey]); // a changed resetKey (for example the route) reloads at once
   useEffect(() => {
     if (intervalMs === null) return;
-    const t = setInterval(() => setTick((n) => n + 1), intervalMs);
+    // A slow load is left to finish: starting the next one would discard its reply, and the screen would never fill.
+    const t = setInterval(() => { if (!busy.current) setTick((n) => n + 1); }, intervalMs);
     return () => clearInterval(t);
   }, [intervalMs]);
   const reload = useCallback(() => setTick((n) => n + 1), []);

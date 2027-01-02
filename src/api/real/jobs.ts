@@ -85,9 +85,12 @@ export function createRealJobs(staff: Http, ops: Http, staffRealm = false) {
       return (await list()).map(summaryOf);
     },
     async getJob(id: string): Promise<JobDetail> {
-      const j = parse(RealJob, await read.get(`${base}/jobs/${encodeURIComponent(id)}`));
-      const ev = parse(Events, await read.get(`${base}/jobs/${encodeURIComponent(id)}/events`)).items;
-      const pay = await read.get(`${base}/jobs/${encodeURIComponent(id)}/payment`).then((p) => parse(RealPayment, p)).catch(() => null);
+      const job = `${base}/jobs/${encodeURIComponent(id)}`;
+      const [j, ev, pay] = await Promise.all([ // together, not one after another: each call is a round trip to the server
+        read.get(job).then((r) => parse(RealJob, r)),
+        read.get(`${job}/events`).then((r) => parse(Events, r).items),
+        read.get(`${job}/payment`).then((p) => parse(RealPayment, p)).catch(() => null),
+      ]);
       const advancePaid = j.status !== "payment_pending";
       const amount = pay?.amount_minor ?? 0;
       return JobDetailSchema.parse({
