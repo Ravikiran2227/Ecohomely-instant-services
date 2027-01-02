@@ -6,6 +6,7 @@ import { assignmentWait, formatClock, formatWait, offerRemainingMs } from "@/lib
 import { Badge, Button, Card, PageHeader } from "@/ui/primitives";
 import { StateEmpty, StateError, StateLoading, useAsync } from "@/ui/states";
 import { PincodeChips, ReasonForm, ReassignPanel } from "./components";
+import { ApiError } from "@/api/errors";
 import { errMsg, formatDateTime, useInstant, useNow } from "./hooks";
 
 /** AS-28: stuck-job and alert queue. Jobs past the 10-minute assignment target and offers about to expire. */
@@ -82,6 +83,20 @@ export function StuckQueuePage() {
   );
 }
 
+/** The server's validation codes, in words an operator can act on. */
+const VALIDATION_WORDS: Record<string, string> = {
+  customer_inactive: "the customer account is not active",
+  service_unknown: "the service is not in the catalogue",
+  schedule_in_past: "the visit time is too close or already past",
+  territory_missing: "the booking has no service territory",
+  territory_inactive: "its service territory is switched off",
+};
+
+export function validationWhy(e: unknown): string {
+  const codes = e instanceof ApiError ? e.details?.["validation_failures"] : null;
+  return Array.isArray(codes) && codes.length > 0 ? ` Why: ${codes.map((c) => VALIDATION_WORDS[String(c)] ?? String(c)).join("; ")}.` : "";
+}
+
 /** AS-30: validation and release queue (ASAP and scheduled jobs; the 50% advance must be paid before dispatch). */
 export function ValidationQueuePage() {
   const { user, instant } = useInstant();
@@ -90,7 +105,7 @@ export function ValidationQueuePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const now = useNow(5000);
 
-  async function run(fn: () => Promise<void>, done: string) {
+  async function run(jobId: string, fn: () => Promise<void>, done: string) {
     setNotice(null);
     try {
       await fn();
@@ -98,7 +113,7 @@ export function ValidationQueuePage() {
       setRejecting(null);
       retry();
     } catch (e) {
-      setNotice(errMsg(e));
+      setNotice(`${jobId}: ${errMsg(e)}${validationWhy(e)}`);
     }
   }
 
@@ -128,8 +143,8 @@ export function ValidationQueuePage() {
                 ) : null}
                 {!i.advancePaid ? <p className="text-sm text-warn">The 50% advance is not paid, so this job cannot be dispatched.</p> : null}
                 <div className="flex flex-wrap gap-2">
-                  {i.state === "to_validate" ? <Button onClick={() => void run(() => instant.validateJob(user, i.jobId), `${i.jobId} validated.`)}>Validate</Button> : null}
-                  {i.state === "to_release" ? <Button disabled={notInWindow(i) || !i.advancePaid} onClick={() => void run(() => instant.releaseJob(user, i.jobId), `${i.jobId} released to dispatch.`)}>Release to dispatch</Button> : null}
+                  {i.state === "to_validate" ? <Button onClick={() => void run(i.jobId, () => instant.validateJob(user, i.jobId), `${i.jobId} validated.`)}>Validate</Button> : null}
+                  {i.state === "to_release" ? <Button disabled={notInWindow(i) || !i.advancePaid} onClick={() => void run(i.jobId, () => instant.releaseJob(user, i.jobId), `${i.jobId} released to dispatch.`)}>Release to dispatch</Button> : null}
                   <Button variant="secondary" onClick={() => setRejecting(rejecting === i.jobId ? null : i.jobId)}>Reject</Button>
                 </div>
                 {rejecting === i.jobId ? (
@@ -137,7 +152,7 @@ export function ValidationQueuePage() {
                     <h2 className="mb-2 text-sm font-semibold">Reject {i.jobId}</h2>
                     <p className="mb-2 text-xs text-muted">A paid advance is returned automatically (rule-driven and audited, no second approver, because the job was never dispatched).</p>
                     <ReasonForm kind="reject" confirmLabel="Reject job" onCancel={() => setRejecting(null)}
-                      onConfirm={(code, note) => void run(() => instant.rejectJob(user, i.jobId, code, note), `${i.jobId} rejected.`)} />
+                      onConfirm={(code, note) => void run(i.jobId, () => instant.rejectJob(user, i.jobId, code, note), `${i.jobId} rejected.`)} />
                   </div>
                 ) : null}
               </Card>
